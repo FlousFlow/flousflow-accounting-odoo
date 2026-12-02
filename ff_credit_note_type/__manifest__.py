@@ -1,6 +1,6 @@
 {
     'name': 'FlousFlow Credit Note Classification',
-    'version': '20.0.1.0.0',
+    'version': '20.0.1.0.1',
     'category': 'Accounting/Accounting',
     'summary': 'Classify and search credit notes by discount or product return',
     'author': 'FlousFlow',

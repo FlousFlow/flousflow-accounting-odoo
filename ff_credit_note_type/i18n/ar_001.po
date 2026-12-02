@@ -25,3 +25,8 @@ msgstr "مرتجع منتجات"
 #: model:ir.model.fields,help:ff_credit_note_type.field_account_move__ff_credit_note_type
 msgid "Classifies why this credit note was issued. This field is for accounting classification and search; it does not itself create a stock movement."
 msgstr "يوضح سبب إصدار الإشعار الدائن لاستخدامه في التصنيف والبحث، ولا ينشئ حركة مخزنية بحد ذاته."
+
+#. module: ff_credit_note_type
+#: model:ir.model.fields,help:ff_credit_note_type.field_account_move__ff_credit_note_type
+msgid "For a credit note linked to an original invoice, the type is inferred from its product lines: changed product quantities mean Product Return; unchanged quantities with a changed untaxed amount mean Price Discount. Other credit notes can be classified manually."
+msgstr "إذا كان الإشعار الدائن مرتبطاً بفاتورة أصلية، يتم تحديد نوعه من بنود المنتجات تلقائياً: اختلاف الكمية يعني مرتجع منتجات، وثبات الكمية مع اختلاف المبلغ دون الضريبة يعني خصماً سعرياً. يمكن تصنيف الإشعارات الأخرى يدوياً."
