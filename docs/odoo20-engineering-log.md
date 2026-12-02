@@ -240,3 +240,9 @@
 - Bumped module to `20.0.1.0.88`. Verified the training aged payable UI loads, Enter changes `1-30` to `1-10` and recalculates ranges/totals, and Escape cancels an unsubmitted edit; restored default ranges afterward.
 - Upgraded `al_yamen_test` and production `al_yamen` to `20.0.1.0.88`; both Odoo services are active and local `/web/login` returned HTTP 200 (training) and 303 (production). Backups: `/var/backups/odoo/flousflow-aging-inline-20261125/al_yamen_test-before-fe05a52.dump` and `/var/backups/odoo/flousflow-aging-inline-20261125/al_yamen-before-fe05a52.dump`; `pg_restore --list` validated both archives.
 - Release commit: `fe05a52` on branch `20.0`; static JavaScript syntax and `git diff --check` passed. The full automated Odoo test suite was not run.
+
+### 2026-12-02 — Credit note classification addon
+
+- Added optional sibling addon `ff_credit_note_type` to distinguish price discounts from product returns on customer and vendor credit notes. It adds an Arabic field on the draft credit note, list columns, search filters, and group-by. Credit notes generated from validated stock returns are classified automatically.
+- Paired `stock_auto_billing` 20.0.6.0.4 so direct customer credit notes classified as discounts do not invoke automatic stock returns; the original behavior remains when the classification addon is absent.
+- Deployed on Health Jewel: both modules installed; credit note form and search filters verified in the browser; `/web/login` returned HTTP 200. Automated tests were not run. Database/filestore backup and rollback source paths are recorded in the local addon engineering log.
