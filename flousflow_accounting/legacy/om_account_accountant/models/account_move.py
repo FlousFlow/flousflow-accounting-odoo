@@ -17,6 +17,53 @@ class AccountMove(models.Model):
             return company.account_credit_limit
         return partner.credit_limit
 
+    @api.model
+    def _lock_credit_limit_partners(self, partners):
+        partner_ids = sorted(set(partners.commercial_partner_id.ids))
+        if partner_ids:
+            self.env.cr.execute(
+                "SELECT id FROM res_partner WHERE id IN %s ORDER BY id FOR UPDATE",
+                [tuple(partner_ids)],
+            )
+
+    @api.model
+    def _get_customer_credit_position(self, partner, company, exclude_pos_order_ids=None):
+        """Return receivables plus confirmed sales and POS credit not yet posted."""
+        partner = partner.commercial_partner_id.sudo().with_company(company)
+        partner.invalidate_recordset([
+            'credit', 'credit_to_invoice', 'credit_limit', 'use_partner_credit_limit',
+        ])
+        exposure = partner.credit + partner.credit_to_invoice
+
+        # Reserve pay-later POS payments until their session is closed and the
+        # receivable is represented by accounting entries.
+        pos_domain = [
+            ('company_id', '=', company.id),
+            ('partner_id', 'child_of', partner.id),
+            ('state', 'in', ('paid', 'done', 'invoiced')),
+            ('session_id.state', '!=', 'closed'),
+        ]
+        excluded_ids = exclude_pos_order_ids or []
+        if excluded_ids:
+            pos_domain.append(('id', 'not in', excluded_ids))
+        pos_orders = self.env['pos.order'].sudo().with_company(company).search(pos_domain)
+        for pos_order in pos_orders:
+            exposure += sum(
+                payment.amount for payment in pos_order.payment_ids
+                if payment.payment_method_id.type == 'pay_later' and payment.amount > 0
+            )
+
+        limit = self.sudo().with_company(company)._get_effective_credit_limit(partner, company)
+        return exposure, limit
+
+    @api.model
+    def _get_customer_credit_limit_message(self, partner, company, limit):
+        return _(
+            "%(partner_name)s has reached its credit limit of: %(credit_limit)s",
+            partner_name=partner.display_name,
+            credit_limit=formatLang(self.env, limit, currency_obj=company.currency_id),
+        )
+
     def _build_credit_warning_message(self, record, current_amount=0.0, exclude_current=False, exclude_amount=0.0):
         if record.company_id.credit_limit_scope != 'global':
             return super()._build_credit_warning_message(

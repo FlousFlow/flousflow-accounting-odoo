@@ -1,6 +1,6 @@
 from odoo import Command
 from odoo.exceptions import UserError
-from odoo.tests import tagged
+from odoo.tests import new_test_user, tagged
 
 from odoo.addons.account.tests.common import AccountTestInvoicingCommon
 
@@ -11,7 +11,23 @@ class TestPosCreditRestriction(AccountTestInvoicingCommon):
     @classmethod
     def setUpClass(cls):
         super().setUpClass()
-        cls.company.pos_credit_restriction_block = True
+        cls.company.write({
+            'pos_credit_restriction_block': True,
+            'account_use_credit_limit': True,
+            'credit_limit_block': True,
+            'credit_limit_scope': 'global',
+            'account_credit_limit': 1000.0,
+        })
+        cls.partner_a.with_company(cls.company).write({
+            'use_partner_credit_limit': False,
+            'credit_limit': 1000.0,
+        })
+        cls.credit_cashier = new_test_user(
+            cls.env,
+            login='pos_credit_limit_cashier',
+            groups='base.group_user',
+            company_id=cls.company.id,
+        )
         cls.cash_journal = cls.company_data["default_journal_cash"]
         cls.other_cash_journal = cls.cash_journal.copy({
             "name": "Other POS Credit Restriction Cash",
@@ -186,6 +202,45 @@ class TestPosCreditRestriction(AccountTestInvoicingCommon):
         self.env["pos.order"]._check_partner_credit_pos(
             update_payload, session, existing_order=order
         )
+
+    def test_open_pos_credit_is_reserved_until_the_session_closes(self):
+        session = self._session(self.allowed_pos)
+        order = self.env['pos.order'].sudo().create({
+            'session_id': session.id,
+            'partner_id': self.partner_a.id,
+            'state': 'paid',
+            'lines': [],
+            'amount_paid': 100.0,
+            'amount_total': 100.0,
+            'amount_tax': 0.0,
+            'amount_return': 0.0,
+            'payment_ids': [[0, 0, {
+                'payment_method_id': self.credit_method.id,
+                'amount': 100.0,
+            }]],
+        })
+        account_move = self.env['account.move']
+        exposure, _limit = account_move._get_customer_credit_position(self.partner_a, self.company)
+        without_order, _limit = account_move._get_customer_credit_position(
+            self.partner_a, self.company, exclude_pos_order_ids=order.ids
+        )
+        self.assertAlmostEqual(exposure - without_order, 100.0, places=2)
+
+    def test_customer_account_payment_over_credit_limit_is_refused(self):
+        session = self._session(self.allowed_pos)
+        order = self._order_data(session, self.credit_method)
+        order['payment_ids'][0][2]['amount'] = 1500.0
+        with self.assertRaisesRegex(UserError, '(?i)credit limit'):
+            self.env['pos.order'].with_user(self.credit_cashier)._check_partner_credit_pos(order, session)
+
+    def test_cash_and_card_remain_allowed_over_credit_limit(self):
+        session = self._session(self.other_pos)
+        cash_order = self._order_data(session, self.other_cash_method)
+        cash_order['payment_ids'][0][2]['amount'] = 1500.0
+        self.env['pos.order']._check_partner_credit_pos(cash_order, session)
+        bank_order = self._order_data(session, self.bank_method)
+        bank_order['payment_ids'][0][2]['amount'] = 1500.0
+        self.env['pos.order']._check_partner_credit_pos(bank_order, session)
 
     def test_cash_remains_allowed_at_other_pos(self):
         session = self._session(self.other_pos)

@@ -73,34 +73,18 @@ class PosOrder(models.Model):
     _inherit = "pos.order"
 
     def _check_partner_credit_pos(self, order, pos_session, existing_order=None):
-        """Reject only Customer Account payments at an unassigned POS.
-
-        This runs server-side while the POS order is being synced, so changing the
-        browser or POS JavaScript cannot bypass the restriction. Cash/card payments
-        are intentionally unaffected.
-        """
-        # Draft tickets are synchronized while the cashier is still choosing a
-        # payment method. Enforce the restriction only on the final validation
-        # request, otherwise a stale credit line can block unrelated POS syncs.
-        if order.get("state") != "paid":
-            return
-        if not pos_session or not pos_session.company_id.pos_credit_restriction_block:
-            return
+        """Apply POS assignment and customer credit limits to credit payments only."""
+        if order.get("state") != "paid" or not pos_session:
+            return False
+        company = pos_session.company_id
         partner_id = order.get("partner_id")
         if not partner_id:
-            return
-        partner = self.env["res.partner"].browse(partner_id).exists()
-        if not partner or not partner.pos_credit_config_id:
-            return
-        current_pos = pos_session.config_id
-        if partner.pos_credit_config_id == current_pos:
-            return
+            return False
+        partner = self.env["res.partner"].sudo().browse(partner_id).exists()
+        if not partner:
+            return False
 
         payment_commands = order.get("payment_ids") or []
-        # Existing draft orders are synchronized with ORM commands. Rebuild
-        # their effective payment lines so changing an existing pay_later line
-        # to cash/card (or deleting it) removes the credit exposure before the
-        # restriction is evaluated.
         effective_lines = {}
         if existing_order is None:
             order_id = order.get("id")
@@ -134,9 +118,9 @@ class PosOrder(models.Model):
             (line.get("payment_method_id"), line.get("amount", 0.0))
             for line in payment_lines
             if line.get("payment_method_id")
-            and not pos_session.company_id.currency_id.is_zero(line.get("amount", 0.0))
+            and not company.currency_id.is_zero(line.get("amount", 0.0))
         ]
-        payment_methods = self.env["pos.payment.method"].browse(
+        payment_methods = self.env["pos.payment.method"].sudo().browse(
             [method_id for method_id, amount in payment_lines if method_id]
         )
         methods_by_id = {method.id: method for method in payment_methods}
@@ -144,20 +128,42 @@ class PosOrder(models.Model):
             amount for method_id, amount in payment_lines
             if methods_by_id.get(method_id) and methods_by_id[method_id].type == "pay_later"
         )
-        # Odoo supports split payments. Any positive Customer Account amount is
-        # therefore a real credit portion and must be rejected at an unassigned
-        # POS; immediate payments do not cancel or mask that credit portion.
-        if credit_amount > 0:
-            raise UserError(
-                _(
-                    "Customer %(customer)s is assigned to %(assigned_pos)s for credit sales. "
-                    "Customer Account credit is not allowed at %(current_pos)s. "
-                    "Use an immediate payment method or process the credit sale from the assigned point of sale.",
-                    customer=partner.display_name,
-                    assigned_pos=partner.pos_credit_config_id.display_name,
-                    current_pos=current_pos.display_name,
-                )
-            )
+        if credit_amount <= 0:
+            return False
+
+        current_pos = pos_session.config_id
+        if (company.pos_credit_restriction_block
+                and partner.pos_credit_config_id
+                and partner.pos_credit_config_id != current_pos):
+            raise UserError(_(
+                "Customer %(customer)s is assigned to %(assigned_pos)s for credit sales. "
+                "Customer Account credit is not allowed at %(current_pos)s. "
+                "Use an immediate payment method or process the credit sale from the assigned point of sale.",
+                customer=partner.display_name,
+                assigned_pos=partner.pos_credit_config_id.display_name,
+                current_pos=current_pos.display_name,
+            ))
+
+        if not company.account_use_credit_limit or not company.credit_limit_block:
+            return False
+
+        AccountMove = self.env["account.move"]
+        AccountMove._lock_credit_limit_partners(partner)
+        exposure, limit = AccountMove._get_customer_credit_position(
+            partner, company, exclude_pos_order_ids=existing_order.ids if existing_order else []
+        )
+        if not limit or company.currency_id.compare_amounts(exposure + credit_amount, limit) <= 0:
+            return False
+
+        message = AccountMove._get_customer_credit_limit_message(partner, company, limit)
+        if not self.env.user.has_group(
+                "flousflow_accounting.acc__group_credit_limit_override"):
+            raise UserError(message)
+        if existing_order and existing_order.ff_credit_limit_override_logged:
+            return False
+        return message
+
+    ff_credit_limit_override_logged = fields.Boolean(copy=False, default=False)
 
     def _process_order(self, order, existing_order):
         pos_session = self.env["pos.session"].browse(order.get("session_id")).exists()
@@ -166,5 +172,16 @@ class PosOrder(models.Model):
             check_order["partner_id"] = existing_order.partner_id.id
         if existing_order:
             check_order["id"] = existing_order.id
-        self._check_partner_credit_pos(check_order, pos_session, existing_order=existing_order)
-        return super()._process_order(order, existing_order)
+        override_message = self._check_partner_credit_pos(
+            check_order, pos_session, existing_order=existing_order
+        )
+        order_id = super()._process_order(order, existing_order)
+        if override_message:
+            pos_order = self.browse(order_id).sudo()
+            pos_order.message_post(body=_(
+                "Credit limit override used by %(user)s.\n%(message)s",
+                user=self.env.user.display_name,
+                message=override_message,
+            ))
+            pos_order.ff_credit_limit_override_logged = True
+        return order_id

@@ -22,10 +22,59 @@ class TestCreditLimitBlock(AccountTestInvoicingCommon):
         cls.accountant = new_test_user(
             cls.env, login='credit_accountant', groups='base.group_user,account.group_account_user',
             company_id=cls.company.id)
+        cls.salesperson = new_test_user(
+            cls.env,
+            login='customer_credit_salesperson',
+            groups='base.group_user,sales_team.group_sale_salesman',
+            company_id=cls.company.id,
+        )
+        cls.sale_product = cls.env['product.product'].create({
+            'name': 'Customer credit limit sale product',
+            'type': 'service',
+            'list_price': 100.0,
+            'taxes_id': [Command.clear()],
+        })
+
+    def _sale_order(self, amount):
+        return self.env['sale.order'].sudo().create({
+            'partner_id': self.partner_a.id,
+            'user_id': self.salesperson.id,
+            'company_id': self.company.id,
+            'order_line': [Command.create({
+                'product_id': self.sale_product.id,
+                'product_uom_qty': amount / 100.0,
+                'price_unit': 100.0,
+                'tax_ids': [Command.clear()],
+            })],
+        })
 
     def _invoice(self, amount, partner=None):
         return self.init_invoice('out_invoice', partner=partner or self.partner_a,
                                  invoice_date='2026-03-01', amounts=[amount])
+
+    def test_sales_order_over_customer_limit_is_refused_at_confirmation(self):
+        order = self._sale_order(1200.0)
+        with self.assertRaisesRegex(UserError, '(?i)credit limit'):
+            order.with_user(self.salesperson).action_confirm()
+        self.assertEqual(order.state, 'draft')
+
+    def test_sales_order_counts_existing_receivable_exposure(self):
+        self.company.credit_limit_block = False
+        self._invoice(600.0).action_post()
+        self.company.credit_limit_block = True
+        order = self._sale_order(500.0)
+        with self.assertRaisesRegex(UserError, '(?i)credit limit'):
+            order.with_user(self.salesperson).action_confirm()
+        self.assertEqual(order.state, 'draft')
+
+    def test_manager_can_override_sales_order_limit_and_override_is_logged(self):
+        order = self._sale_order(1200.0)
+        order.action_confirm()
+        self.assertEqual(order.state, 'sale')
+        override_message = order.message_ids.filtered(
+            lambda message: 'Credit limit override used by' in (message.body or '')
+        )
+        self.assertEqual(len(override_message), 1)
 
     def test_an_invoice_over_the_limit_is_refused(self):
         invoice = self._invoice(1500.0)

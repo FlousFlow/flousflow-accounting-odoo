@@ -125,6 +125,50 @@ class ResConfigSettings(models.TransientModel):
 class SaleOrder(models.Model):
     _inherit = "sale.order"
 
+    def _check_customer_credit_limit(self):
+        orders = self.filtered(lambda order: order.state in ('draft', 'sent'))
+        if not orders:
+            return []
+        eligible = orders.filtered(
+            lambda order: order.company_id.account_use_credit_limit
+            and order.company_id.credit_limit_block
+            and order.partner_id
+        )
+        if not eligible:
+            return []
+
+        AccountMove = self.env['account.move']
+        AccountMove._lock_credit_limit_partners(eligible.mapped('partner_id'))
+        additions = defaultdict(float)
+        overrides = []
+        can_override = self.env.user.has_group(
+            'flousflow_accounting.acc__group_credit_limit_override'
+        )
+        ordered = eligible.sorted(
+            key=lambda order: (order.company_id.id, order.partner_id.commercial_partner_id.id, order.id)
+        )
+        for order in ordered:
+            company = order.company_id
+            partner = order.partner_id.commercial_partner_id
+            key = (company.id, partner.id)
+            exposure, limit = AccountMove._get_customer_credit_position(partner, company)
+            if not limit:
+                continue
+            order_amount = order.currency_id._convert(
+                order.amount_total,
+                company.currency_id,
+                company,
+                order.date_order.date() if order.date_order else fields.Date.context_today(order),
+            )
+            projected = exposure + additions[key] + order_amount
+            if company.currency_id.compare_amounts(projected, limit) > 0:
+                message = AccountMove._get_customer_credit_limit_message(partner, company, limit)
+                if not can_override:
+                    raise UserError(message)
+                overrides.append((order, message))
+            additions[key] += order_amount
+        return overrides
+
     def _check_salesperson_credit_limit(self):
         if not self:
             return
@@ -187,5 +231,13 @@ class SaleOrder(models.Model):
             additions[key] += order_amount
 
     def action_confirm(self):
+        customer_credit_overrides = self._check_customer_credit_limit()
         self._check_salesperson_credit_limit()
-        return super().action_confirm()
+        result = super().action_confirm()
+        for order, message in customer_credit_overrides:
+            order.message_post(body=_(
+                "Credit limit override used by %(user)s.\n%(message)s",
+                user=self.env.user.display_name,
+                message=message,
+            ))
+        return result
