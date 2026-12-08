@@ -3,7 +3,7 @@
     <t t-name="flousflow_accounting.ast__DepreciationSchedule" owl="1">
         <div class="o_action ff_depreciation_schedule">
             <div class="ff_ds_toolbar">
-                <button class="btn btn-primary" type="button" t-on-click="printReport">Print</button>
+                <button class="btn btn-primary" type="button" t-on-click="this.printReport">Print</button>
                 <h2>Depreciation Schedule</h2>
                 <button class="btn btn-outline-secondary d-md-none" type="button"
                         t-on-click="() => this.state.filtersOpen = !this.state.filtersOpen"
@@ -95,7 +95,7 @@
                 <label class="ff_ds_category_filter">
                     <span>Asset Categories</span>
                     <select class="form-select" multiple="multiple" size="1" aria-label="Asset Categories"
-                            t-on-change="onCategoryChange">
+                            t-on-change="this.onCategoryChange">
                         <option t-foreach="this.state.categories" t-as="category" t-key="category.id"
                                 t-att-value="category.id" t-att-selected="this.state.categoryIds.includes(category.id)"
                                 t-out="category.name"/>

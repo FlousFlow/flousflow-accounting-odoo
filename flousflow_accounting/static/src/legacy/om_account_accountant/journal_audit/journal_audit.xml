@@ -6,7 +6,7 @@
                 <div class="ff_journal_audit_titlebar">
                     <h2 class="mb-0">Journal Audit</h2>
                     <div class="ff_journal_audit_actions">
-                        <button class="btn btn-primary" t-on-click="printReport">
+                        <button class="btn btn-primary" t-on-click="this.printReport">
                             <i class="oi me-1" data-icon="print"/>Print
                         </button>
                         <button class="btn btn-light ff_journal_audit_filter_toggle d-md-none" type="button"
