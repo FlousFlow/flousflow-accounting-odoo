@@ -198,7 +198,7 @@ class ReportPartnerLedger(models.AbstractModel):
             result.append({
                 'id': f'opening-{partner.id}', 'move_id': False, 'is_opening_balance': True,
                 'date': False, 'due_date': False, 'journal': '', 'account': '', 'matching': '',
-                'label': _('Opening Balance'), 'debit': False, 'credit': False,
+                'label': self.env._('Opening Balance'), 'debit': False, 'credit': False,
                 'balance': opening_balance, 'amount_currency': 0.0, 'currency_id': False,
             })
         for line in lines:
@@ -254,7 +254,7 @@ class ReportPartnerLedger(models.AbstractModel):
                     'date': False, 'code': '', 'a_name': '', 'ref': '', 'move_name': '',
                     'name': '', 'debit': False, 'credit': False, 'amount_currency': 0.0,
                     'currency_id': False, 'currency_code': False,
-                    'displayed_name': _('Opening Balance'), 'progress': opening_balance,
+                    'displayed_name': self.env._('Opening Balance'), 'progress': opening_balance,
                     'is_opening_balance': True,
                 })
         for r in self.env.cr.dictfetchall():
