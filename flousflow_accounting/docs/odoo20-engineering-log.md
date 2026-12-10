@@ -17,6 +17,7 @@
 - 2026-12-10: Reworked the interactive P&L line tree to match the user-provided Odoo Enterprise reference: Revenue, Cost of Revenue, Gross Profit, Operating Expenses and total, Operating Income, Other Income, Other Expenses, Net Income, and Distributions and Withdrawals. Category rows retain active account details; zero-balance details remain hidden. Updated the related expectations and module version to 20.0.1.0.101. Static checks pass; test suite and production upgrade have not yet been run.
 - 2026-12-10: Matched the Enterprise Operating Expenses interaction: the heading remains expandable/collapsible, its own amount is hidden, account details appear beneath it, and the separate total row carries the amount. Module version 20.0.1.0.102.
 - 2026-12-10: Corrected RTL presentation of the interactive financial-report table so Arabic account names and fold controls appear on the right while balances appear on the left; made the fold affordance a visible fixed-width control. Module version 20.0.1.0.103.
+- 2026-12-10: Increased contrast for RTL fold controls and replaced the caret glyph with explicit Arabic-layout symbols so expanded/collapsed states remain visible in dark mode. Module version 20.0.1.0.104.
 
 ## 2026-11-25 — Salesperson commission plans and runs
 
