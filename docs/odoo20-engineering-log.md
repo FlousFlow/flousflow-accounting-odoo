@@ -250,5 +250,5 @@
 
 - When a date range has a start date, the interactive, PDF, and XLSX partner ledgers now show the net balance before that date as an `Opening Balance` row ahead of current-period activity.
 - Current-period debit and credit totals remain limited to the selected range; the running and closing balances include the opening amount. Partners with only pre-period activity remain visible in the PDF and interactive report.
-- Bumped `flousflow_accounting` to `20.0.1.0.107`.
+- Bumped `flousflow_accounting` to `20.0.1.0.108`.
 - Validation: Python compilation, XML parsing, and `git diff --check`; Odoo tests were not run. Deployed to `health_jewel` after a verified database and module-file backup. Read-only Odoo shell confirmed the opening row comes first and both its amount and the resulting closing balance match the ledger summary; service is active and `/web/login` returns HTTP 200.

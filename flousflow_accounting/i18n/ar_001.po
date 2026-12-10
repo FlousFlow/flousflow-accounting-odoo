@@ -6061,7 +6061,6 @@ msgstr "لا يمكن إغلاق إلا القروض السارية."
 
 #. module: flousflow_accounting
 #: model:ir.model.fields,field_description:flousflow_accounting.field_flousflow_account_loan_line__opening_balance
-#: code:addons/flousflow_accounting/legacy/accounting_pdf_reports/report/report_partner_ledger.py:0
 msgid "Opening Balance"
 msgstr "الرصيد الافتتاحي"
 
