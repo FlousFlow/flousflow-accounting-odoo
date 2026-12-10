@@ -14,6 +14,7 @@
 - Hotfix `.97`: Odoo 20 report download can supply the wizard ID through context, `data.ids`, or `docids` depending on the route. Resolution now checks each supplied identifier against live `accounting.report` records and selects the first existing wizard before rendering.
 - Hotfix `.98`: live PDF route testing confirmed the transient wizard ID is also carried in `data.form.id` when `docids` and `data.ids` are omitted. Added that identifier source; direct Odoo PDF rendering of the same wizard produced a valid PDF.
 - Verification: the browser PDF action completed without an error; `/report/download` returned HTTP 200 with an 81,516-byte PDF response. The service and `health_jewel` module are active on 20.0.1.0.98. XLSX export also returned HTTP 200 with a 13,631-byte workbook. Remaining comparison boundary: values from the separately populated Enterprise and Community databases can differ until their source accounting data is reconciled.
+- 2026-12-10: Reworked the interactive P&L line tree to match the user-provided Odoo Enterprise reference: Revenue, Cost of Revenue, Gross Profit, Operating Expenses and total, Operating Income, Other Income, Other Expenses, Net Income, and Distributions and Withdrawals. Category rows retain active account details; zero-balance details remain hidden. Updated the related expectations and module version to 20.0.1.0.101. Static checks pass; test suite and production upgrade have not yet been run.
 
 ## 2026-11-25 — Salesperson commission plans and runs
 

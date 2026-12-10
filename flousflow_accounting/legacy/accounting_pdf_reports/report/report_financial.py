@@ -666,8 +666,11 @@ class ReportFinancial(models.AbstractModel):
                 'liabilities-equity-total-': 'L.balance + EQ.balance',
                 'pnl-income-total-': 'OPINC.balance',
                 'pnl-gross-profit-': 'OPINC.balance - COS.balance',
-                'pnl-expenses-total-': 'EXP.balance',
-                'pnl-net-profit-': 'OPINC.balance - COS.balance - EXP.balance',
+                'pnl-operating-expenses-total-': 'EXP.balance',
+                'pnl-operating-income-': 'OPINC.balance - COS.balance - EXP.balance',
+                'pnl-other-income-': 'OIN.balance',
+                'pnl-other-expenses-': "[('account_id.account_type', 'in', ['expense_depreciation', 'expense_other'])]",
+                'pnl-net-income-': 'OPINC.balance + OIN.balance - COS.balance - EXP.balance - OEXP.balance',
             }
             domain_formulas = {}
             formula = next((value for prefix, value in aggregate_formulas.items()
@@ -755,8 +758,8 @@ class ReportFinancial(models.AbstractModel):
 
             report_key = report.id
 
-            def category_line(name, key, account_type, sign, level):
-                balances = account_lines_for_types({account_type}, context)
+            def category_line(name, key, account_types, sign, level, account_type=False):
+                balances = account_lines_for_types(account_types, context)
                 account_lines = []
                 for account_id, values in balances.items():
                     activity_amounts = [
@@ -780,9 +783,10 @@ class ReportFinancial(models.AbstractModel):
                     })
                 row = amount_row(
                     name, 'group', f'pnl-{key}-{report_key}', level, account_lines,
-                    extra_account_ids=account_ids_for_types({account_type}),
+                    extra_account_ids=account_ids_for_types(account_types),
                 )
-                row['account_type'] = account_type
+                if account_type:
+                    row['account_type'] = account_type
                 details = [{
                     **account_line,
                     'row_key': f"account-pnl-{key}-{account_line['account_id']}",
@@ -791,15 +795,28 @@ class ReportFinancial(models.AbstractModel):
                 return row, details
 
             revenue, revenue_details = category_line(
-                line_label('Operating Income', 'الدخل التشغيلي'),
-                'revenue', 'income', -1, 2,
+                line_label('Revenue', 'الإيرادات'),
+                'revenue', {'income'}, -1, 0, 'income',
             )
             cost, cost_details = category_line(
                 line_label('Cost of Revenue', 'تكاليف الإيرادات'),
-                'cost-of-revenue-accounts', 'expense_direct_cost', 1, 2,
+                'cost-of-revenue-accounts', {'expense_direct_cost'}, 1, 0, 'expense_direct_cost',
             )
-            expenses, expense_details = category_line(
-                line_label('Expenses', 'النفقات'), 'expenses-accounts', 'expense', 1, 1,
+            operating_expenses, expense_details = category_line(
+                line_label('Operating Expenses', 'نفقات التشغيل'),
+                'operating-expenses-accounts', {'expense'}, 1, 0, 'expense',
+            )
+            other_income, other_income_details = category_line(
+                line_label('Other Income', 'دخل آخر'),
+                'other-income', {'income_other'}, -1, 0, 'income_other',
+            )
+            other_expenses, other_expense_details = category_line(
+                line_label('Other Expenses', 'نفقات أخرى'),
+                'other-expenses', {'expense_depreciation', 'expense_other'}, 1, 0,
+            )
+            distributions, distributions_details = category_line(
+                line_label('Distributions and Withdrawals', 'التوزيعات والسحوبات'),
+                'distributions-withdrawals', {'equity_unaffected'}, 1, 0, 'equity_unaffected',
             )
 
             def formula_row(name, key, level, inputs, calculate):
@@ -827,30 +844,44 @@ class ReportFinancial(models.AbstractModel):
 
             gross_profit = formula_row(
                 line_label('Gross Profit', 'إجمالي الربح'),
-                'gross-profit', 1, {'revenue': revenue, 'cost': cost},
+                'gross-profit', 0, {'revenue': revenue, 'cost': cost},
                 lambda values: values['revenue'] - values['cost'],
             )
-            income_total = formula_row(
-                line_label('Income', 'الدخل'),
-                'income-total', 0, {'revenue': revenue},
-                lambda values: values['revenue'],
+            operating_expenses_total = formula_row(
+                line_label('Total Operating Expenses', 'إجمالي نفقات التشغيل'),
+                'operating-expenses-total', 0, {'expenses': operating_expenses},
+                lambda values: values['expenses'],
             )
-            net_profit = formula_row(
-                line_label('Net Profit', 'صافي الربح'),
-                'net-profit', 0,
-                {'revenue': revenue, 'cost': cost, 'expenses': expenses},
-                lambda values: values['revenue'] - values['cost'] - values['expenses'],
+            operating_income = formula_row(
+                line_label('Operating Income (or Loss)', 'الدخل التشغيلي (أو الخسارة التشغيلية)'),
+                'operating-income', 0,
+                {'gross': gross_profit, 'expenses': operating_expenses},
+                lambda values: values['gross'] - values['expenses'],
+            )
+            net_income = formula_row(
+                line_label('Net Income', 'صافي الدخل'),
+                'net-income', 0,
+                {'operating': operating_income, 'other_income': other_income,
+                 'other_expenses': other_expenses},
+                lambda values: values['operating'] + values['other_income'] - values['other_expenses'],
             )
             return [
-                net_profit,
-                income_total,
-                gross_profit,
                 revenue,
                 *revenue_details,
                 cost,
                 *cost_details,
-                expenses,
+                gross_profit,
+                operating_expenses,
                 *expense_details,
+                operating_expenses_total,
+                operating_income,
+                other_income,
+                *other_income_details,
+                other_expenses,
+                *other_expense_details,
+                net_income,
+                distributions,
+                *distributions_details,
             ]
 
         all_lines = [] if report == profit_loss else self.get_account_lines(data)

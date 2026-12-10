@@ -410,12 +410,13 @@ class TestBalanceSheet(AccountTestInvoicingCommon):
             False, False,
         )
         lines = result['lines']
-        summary = [line for line in lines if line['level'] <= 2]
+        summary = [line for line in lines if line['type'] in {'group', 'report', 'total'}]
         self.assertEqual(
             [line['name'] for line in summary],
             [
-                'Net Profit', 'Income', 'Gross Profit', 'Operating Income',
-                'Cost of Revenue', 'Expenses', 'Expenses',
+                'Revenue', 'Cost of Revenue', 'Gross Profit', 'Operating Expenses',
+                'Total Operating Expenses', 'Operating Income (or Loss)', 'Other Income',
+                'Other Expenses', 'Net Income', 'Distributions and Withdrawals',
             ],
         )
         by_name_and_level = {(line['name'], line['level']): line for line in summary}
@@ -423,22 +424,20 @@ class TestBalanceSheet(AccountTestInvoicingCommon):
         self.assertEqual(revenue['type'], 'group')
         self.assertIn(invoice.invoice_line_ids.account_id.id, revenue['account_ids'])
         self.assertAlmostEqual(revenue['balance'], 420.0)
-        self.assertAlmostEqual(by_name_and_level[('Income', 0)]['balance'], 420.0)
-        self.assertAlmostEqual(by_name_and_level[('Gross Profit', 1)]['balance'], 420.0)
-        self.assertAlmostEqual(by_name_and_level[('Net Profit', 0)]['balance'], 420.0)
+        self.assertAlmostEqual(by_name_and_level[('Gross Profit', 0)]['balance'], 420.0)
+        self.assertAlmostEqual(by_name_and_level[('Total Operating Expenses', 0)]['balance'], 0.0)
+        self.assertAlmostEqual(by_name_and_level[('Operating Income (or Loss)', 0)]['balance'], 420.0)
+        self.assertAlmostEqual(by_name_and_level[('Net Income', 0)]['balance'], 420.0)
         self.assertEqual(revenue['formula_info']['engine'], 'Odoo Domain')
         self.assertEqual(revenue['formula_info']['label'], 'balance')
         self.assertEqual(revenue['formula_info']['formula'], "[('account_id.account_type', '=', 'income')]")
         self.assertEqual(revenue['formula_info']['subformula'], '-sum')
-        self.assertEqual(by_name_and_level[('Gross Profit', 1)]['formula_info']['engine'],
+        self.assertEqual(by_name_and_level[('Gross Profit', 0)]['formula_info']['engine'],
                          'Aggregate Other Formulas')
-        self.assertEqual(by_name_and_level[('Gross Profit', 1)]['formula_info']['formula'],
+        self.assertEqual(by_name_and_level[('Gross Profit', 0)]['formula_info']['formula'],
                          'OPINC.balance - COS.balance')
-        self.assertEqual(by_name_and_level[('Net Profit', 0)]['formula_info']['formula'],
-                         'OPINC.balance - COS.balance - EXP.balance')
-        self.assertFalse(any(line['name'] in {
-            'Other Income', 'Other Expenses', 'Distributions and Withdrawals',
-        } for line in lines))
+        self.assertEqual(by_name_and_level[('Net Income', 0)]['formula_info']['formula'],
+                         'OPINC.balance + OIN.balance - COS.balance - EXP.balance - OEXP.balance')
 
     def test_profit_and_loss_summary_uses_enterprise_category_formulas(self):
         direct_cost = self.env['account.account'].create({
@@ -481,15 +480,18 @@ class TestBalanceSheet(AccountTestInvoicingCommon):
             False, False,
         )
         lines = result['lines']
-        summary = {(line['name'], line['level']): line for line in lines if line['level'] <= 2}
+        summary = {(line['name'], line['level']): line for line in lines
+                   if line['type'] in {'group', 'report', 'total'}}
         expected = {
-            ('Operating Income', 2): 420.0,
-            ('Cost of Revenue', 2): 100.0,
-            ('Gross Profit', 1): 320.0,
-            ('Income', 0): 420.0,
-            ('Expenses', 0): 50.0,
-            ('Expenses', 1): 50.0,
-            ('Net Profit', 0): 270.0,
+            ('Revenue', 0): 420.0,
+            ('Cost of Revenue', 0): 100.0,
+            ('Gross Profit', 0): 320.0,
+            ('Operating Expenses', 0): 50.0,
+            ('Total Operating Expenses', 0): 50.0,
+            ('Operating Income (or Loss)', 0): 270.0,
+            ('Other Income', 0): 25.0,
+            ('Other Expenses', 0): 15.0,
+            ('Net Income', 0): 280.0,
         }
         for key, amount in expected.items():
             with self.subTest(line=key):
@@ -497,9 +499,9 @@ class TestBalanceSheet(AccountTestInvoicingCommon):
         report_account_ids = {
             account_id for line in lines for account_id in line.get('account_ids', [])
         }
-        self.assertNotIn(other_income.id, report_account_ids)
-        self.assertNotIn(depreciation.id, report_account_ids)
-        self.assertNotIn(other_expense.id, report_account_ids)
+        self.assertIn(other_income.id, report_account_ids)
+        self.assertIn(depreciation.id, report_account_ids)
+        self.assertIn(other_expense.id, report_account_ids)
 
     def test_the_sections_keep_their_order(self):
         """ The sections without a sequence print in the order they were created (Assets before the
