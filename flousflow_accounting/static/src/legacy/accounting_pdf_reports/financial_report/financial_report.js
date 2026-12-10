@@ -53,11 +53,14 @@ export class FinancialReport extends Component {
             lines: [],
             journals: [],
             journalIds: false,
+            analyticAccounts: [],
+            analyticAccountIds: false,
             expanded: [],
             hideZero: false,
             draftCount: 0,
             dismissedDraftWarning: false,
             currencyId: false,
+            currencySymbol: "",
             companyId: false,
             companyName: "",
             budgetId: false,
@@ -339,7 +342,8 @@ export class FinancialReport extends Component {
                     this.state.debitCredit, null, this.isProfitLoss ? this.state.periodType : false,
                     this.state.comparisonMode, this.state.comparisonDateFrom || false,
                     this.state.comparisonDateTo || false, this.state.comparisonPeriods,
-                    null, this.state.budgetId || false, this.state.cashBasis]
+                    null, this.state.budgetId || false, this.state.cashBasis,
+                    this.state.analyticAccountIds || false]
             );
             if (this.isProfitLoss && this.state.periodType === "fiscal_year" &&
                     !this.state.dateFrom && !this.state.dateTo) {
@@ -359,6 +363,8 @@ export class FinancialReport extends Component {
             this.state.draftCount = data.draft_count;
             this.state.cashBasisDomain = data.cash_basis_domain || [];
             this.state.currencyId = data.currency_id;
+            this.state.currencySymbol = data.currency_symbol || "";
+            this.state.analyticAccounts = data.analytic_accounts || [];
             this.state.companyId = data.company_id;
             this.state.companyName = data.company_name;
             this.state.canEditFinancialBudget = data.can_edit_financial_budget;
@@ -518,9 +524,40 @@ export class FinancialReport extends Component {
         return column.index < 0 ? Number(line.balance || 0) : this.comparisonAmount(line, column.index);
     }
 
-    onJournalsChange(event) {
-        this.state.journalIds = Array.from(event.target.selectedOptions, (option) => Number(option.value));
-        return this.loadReport();
+    get journalFilterLabel() {
+        if (!this.state.journalIds || !this.state.journalIds.length || this.state.journalIds.length === this.state.journals.length) {
+            return _t("All Journals");
+        }
+        return _t("Journals (%s)", this.state.journalIds.length);
+    }
+
+    get analyticFilterLabel() {
+        const selected = this.state.analyticAccountIds || [];
+        return selected.length ? _t("Analytic Filter (%s)", selected.length) : _t("Analytic Filter");
+    }
+
+    async onJournalToggle(journalId, event) {
+        const selected = new Set(this.state.journalIds || []);
+        event.target.checked ? selected.add(journalId) : selected.delete(journalId);
+        this.state.journalIds = [...selected];
+        await this.loadReport();
+    }
+
+    async setAllJournals(event) {
+        this.state.journalIds = event.target.checked ? this.state.journals.map(({ id }) => id) : [];
+        await this.loadReport();
+    }
+
+    async onAnalyticToggle(analyticId, event) {
+        const selected = new Set(this.state.analyticAccountIds || []);
+        event.target.checked ? selected.add(analyticId) : selected.delete(analyticId);
+        this.state.analyticAccountIds = [...selected];
+        await this.loadReport();
+    }
+
+    async clearAnalyticFilter() {
+        this.state.analyticAccountIds = [];
+        await this.loadReport();
     }
 
     toggleLine(line) {
@@ -611,6 +648,7 @@ export class FinancialReport extends Component {
             default_target_move: this.state.targetMove,
             default_cash_basis: this.state.cashBasis,
             default_journal_ids: this.state.journalIds,
+            default_analytic_account_ids: this.state.analyticAccountIds || [],
             default_enable_filter: hasPeriodComparison,
             default_label_filter: this.comparisonSourceLabel,
             default_filter_cmp: hasPeriodComparison ? "filter_date" : "filter_no",
@@ -629,6 +667,45 @@ export class FinancialReport extends Component {
         return this.action.doAction(action);
     }
 
+    async exportPdf() {
+        if (!this.state.reportId) {
+            return;
+        }
+        try {
+            const hasPeriodComparison = this.state.comparison && this.state.comparisonMode !== "percentage_of";
+            const wizardIds = await this.orm.create("accounting.report", [{
+                account_report_id: this.state.reportId,
+                company_id: this.state.companyId,
+                date_from: this.state.dateFrom || false,
+                date_to: this.state.dateTo,
+                journal_ids: [[6, 0, this.state.journalIds || []]],
+                analytic_account_ids: [[6, 0, this.state.analyticAccountIds || []]],
+                target_move: this.state.targetMove,
+                cash_basis: this.state.cashBasis,
+                enable_filter: hasPeriodComparison,
+                label_filter: this.comparisonSourceLabel,
+                filter_cmp: hasPeriodComparison ? "filter_date" : "filter_no",
+                date_from_cmp: hasPeriodComparison ? this.state.comparisonContext?.date_from || false : false,
+                date_to_cmp: hasPeriodComparison ? this.state.comparisonContext?.date_to || false : false,
+                debit_credit: this.state.debitCredit,
+                comparison_period_ranges: hasPeriodComparison
+                    ? this.state.comparisonContexts.map(({ date_from, date_to }) => ({ date_from, date_to }))
+                    : [],
+                comparison_sort: this.state.comparisonSort,
+                comparison_display: this.state.comparisonDisplay,
+                comparison_mode: this.state.comparisonMode,
+                percentage_of_row_key: this.state.percentageOfRowKey || false,
+                financial_budget_id: this.state.budgetId || false,
+            }]);
+            const action = await this.orm.call("accounting.report", "check_report", [[wizardIds[0]]]);
+            return this.action.doAction(action);
+        } catch (error) {
+            this.notification.add(error.message || _t("The PDF report could not be exported."), {
+                type: "danger",
+            });
+        }
+    }
+
     async exportXlsx() {
         if (!this.state.reportId) {
             return;
@@ -642,6 +719,7 @@ export class FinancialReport extends Component {
                 date_from: this.state.dateFrom || false,
                 date_to: this.state.dateTo,
                 journal_ids: [[6, 0, this.state.journalIds || []]],
+                analytic_account_ids: [[6, 0, this.state.analyticAccountIds || []]],
                 target_move: this.state.targetMove,
                 cash_basis: this.state.cashBasis,
                 enable_filter: hasPeriodComparison,

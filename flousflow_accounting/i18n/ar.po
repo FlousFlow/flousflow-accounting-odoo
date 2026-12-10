@@ -16109,3 +16109,43 @@ msgstr "في"
 #. odoo-javascript
 msgid "The PDF report could not be exported."
 msgstr "تعذر تصدير تقرير PDF."
+
+#. module: flousflow_accounting
+#. odoo-javascript
+msgid "Analytic Filter"
+msgstr "التصفية التحليلية"
+
+#. module: flousflow_accounting
+#. odoo-javascript
+msgid "Clear Analytic Filter"
+msgstr "مسح التصفية التحليلية"
+
+#. module: flousflow_accounting
+#. odoo-javascript
+msgid "No analytic accounts"
+msgstr "لا توجد حسابات تحليلية"
+
+#. module: flousflow_accounting
+#. odoo-javascript
+msgid "Analytic Filter (%s)"
+msgstr "التصفية التحليلية (%s)"
+
+#. module: flousflow_accounting
+#. odoo-javascript
+msgid "Journals (%s)"
+msgstr "دفاتر اليومية (%s)"
+
+#. module: flousflow_accounting
+#. odoo-javascript
+msgid "Rounded"
+msgstr "مقرب"
+
+#. module: flousflow_accounting
+#. odoo-javascript
+msgid "PDF"
+msgstr "PDF"
+
+#. module: flousflow_accounting
+#. odoo-javascript
+msgid "Company currency"
+msgstr "عملة الشركة"
