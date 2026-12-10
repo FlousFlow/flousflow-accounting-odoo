@@ -60,6 +60,7 @@ export class FinancialReport extends Component {
             draftCount: 0,
             dismissedDraftWarning: false,
             currencyId: false,
+            currencySymbol: "",
             companyId: false,
             companyName: "",
             budgetId: false,
@@ -74,7 +75,9 @@ export class FinancialReport extends Component {
         });
         onWillStart(() => genericReportSelector && !this.state.reportId
             ? this.loadAvailableReports()
-            : this.loadReport());
+            : this.isProfitLoss
+                ? this.loadPeriod(this.state.periodType, this.state.periodAnchor)
+                : this.loadReport());
     }
 
     get selectedReport() {
@@ -153,16 +156,6 @@ export class FinancialReport extends Component {
         }
         const start = DateTime.fromISO(this.state.dateFrom);
         const end = DateTime.fromISO(this.state.dateTo);
-        if (this.state.periodType === "month") {
-            return `${_t("Month")} ${start.toFormat("LLL yyyy")}`;
-        }
-        if (this.state.periodType === "quarter") {
-            return `${_t("Quarter")} ${start.toFormat("LLL")} – ${end.toFormat("LLL yyyy")}`;
-        }
-        if (this.state.periodType === "fiscal_year") {
-            const years = start.year === end.year ? end.year : `${start.year}–${end.year}`;
-            return `${_t("Fiscal Year")} ${years}`;
-        }
         return `${start.toLocaleString(DateTime.DATE_MED)} – ${end.toLocaleString(DateTime.DATE_MED)}`;
     }
 
@@ -216,6 +209,21 @@ export class FinancialReport extends Component {
         return this.state.budgets.find((budget) => budget.id === this.state.budgetId);
     }
 
+    get journalFilterLabel() {
+        const selectedCount = Array.isArray(this.state.journalIds)
+            ? (this.state.journalIds.length || this.state.journals.length)
+            : this.state.journals.length;
+        return selectedCount === this.state.journals.length
+            ? _t("All Journals")
+            : `${_t("Journals")} (${selectedCount})`;
+    }
+
+    get analyticFilterLabel() {
+        return this.state.analyticAccountIds.length
+            ? `${_t("Analytic Accounts")} (${this.state.analyticAccountIds.length})`
+            : _t("Analytic Accounts");
+    }
+
     get visibleBudgets() {
         const search = this.state.budgetSearch.trim().toLocaleLowerCase();
         if (!search) {
@@ -261,7 +269,10 @@ export class FinancialReport extends Component {
                 [this.state.reportId, periodType, anchor]
             );
             this.state.dateFrom = dates.date_from;
-            this.state.dateTo = dates.date_to;
+            const today = serializeDate(DateTime.now());
+            this.state.dateTo = dates.date_from <= today && today <= dates.date_to
+                ? today
+                : dates.date_to;
             return this.loadReport();
         } catch (error) {
             this.notification.add(error.message || _t("The report period could not be loaded."), {
@@ -364,6 +375,7 @@ export class FinancialReport extends Component {
             this.state.draftCount = data.draft_count;
             this.state.cashBasisDomain = data.cash_basis_domain || [];
             this.state.currencyId = data.currency_id;
+            this.state.currencySymbol = data.currency_symbol || "";
             this.state.companyId = data.company_id;
             this.state.companyName = data.company_name;
             this.state.canEditFinancialBudget = data.can_edit_financial_budget;
@@ -393,6 +405,10 @@ export class FinancialReport extends Component {
         this.state.budgetId = Number(budgetId) || false;
         this.state.budgetSearch = "";
         await this.loadReport();
+    }
+
+    onBudgetChange(event) {
+        return this.selectBudget(event.target.value || false);
     }
 
     openBudgetDialog() {
@@ -528,10 +544,32 @@ export class FinancialReport extends Component {
         return this.loadReport();
     }
 
+    toggleJournal(journalId, event) {
+        const selected = new Set(this.state.journalIds || []);
+        if (event.target.checked) {
+            selected.add(journalId);
+        } else {
+            selected.delete(journalId);
+        }
+        this.state.journalIds = [...selected];
+        return this.loadReport();
+    }
+
     onAnalyticAccountsChange(event) {
         this.state.analyticAccountIds = Array.from(
             event.target.selectedOptions, (option) => Number(option.value)
         );
+        return this.loadReport();
+    }
+
+    toggleAnalyticAccount(analyticId, event) {
+        const selected = new Set(this.state.analyticAccountIds || []);
+        if (event.target.checked) {
+            selected.add(analyticId);
+        } else {
+            selected.delete(analyticId);
+        }
+        this.state.analyticAccountIds = [...selected];
         return this.loadReport();
     }
 
@@ -642,37 +680,60 @@ export class FinancialReport extends Component {
         return this.action.doAction(action);
     }
 
+    getReportWizardValues() {
+        const comparisonContext = this.state.comparisonContext || {};
+        const hasPeriodComparison = this.state.comparison && this.state.comparisonMode !== "percentage_of";
+        return {
+            account_report_id: this.state.reportId,
+            company_id: this.state.companyId,
+            date_from: this.state.dateFrom || false,
+            date_to: this.state.dateTo,
+            journal_ids: [[6, 0, this.state.journalIds || []]],
+            target_move: this.state.targetMove,
+            cash_basis: this.state.cashBasis,
+            analytic_account_ids: [[6, 0, this.state.analyticAccountIds || []]],
+            enable_filter: hasPeriodComparison,
+            label_filter: this.comparisonSourceLabel,
+            filter_cmp: hasPeriodComparison ? "filter_date" : "filter_no",
+            date_from_cmp: hasPeriodComparison ? comparisonContext.date_from || false : false,
+            date_to_cmp: hasPeriodComparison ? comparisonContext.date_to || false : false,
+            debit_credit: this.state.debitCredit,
+            comparison_period_ranges: hasPeriodComparison
+                ? this.state.comparisonContexts.map(({ date_from, date_to }) => ({ date_from, date_to }))
+                : [],
+            comparison_sort: this.state.comparisonSort,
+            comparison_display: this.state.comparisonDisplay,
+            comparison_mode: this.state.comparisonMode,
+            percentage_of_row_key: this.state.percentageOfRowKey || false,
+            financial_budget_id: this.state.budgetId || false,
+        };
+    }
+
+    async exportPdf() {
+        if (!this.state.reportId) {
+            return;
+        }
+        try {
+            const wizardIds = await this.orm.create("accounting.report", [this.getReportWizardValues()]);
+            const wizardId = wizardIds[0];
+            const reportAction = await this.orm.call(
+                "accounting.report", "check_report", [[wizardId]],
+                { context: { active_model: "accounting.report", active_id: wizardId, active_ids: [wizardId] } }
+            );
+            return this.action.doAction(reportAction);
+        } catch (error) {
+            this.notification.add(error.message || _t("The PDF report could not be exported."), {
+                type: "danger",
+            });
+        }
+    }
+
     async exportXlsx() {
         if (!this.state.reportId) {
             return;
         }
         try {
-            const comparisonContext = this.state.comparisonContext || {};
-            const hasPeriodComparison = this.state.comparison && this.state.comparisonMode !== "percentage_of";
-            const wizardIds = await this.orm.create("accounting.report", [{
-                account_report_id: this.state.reportId,
-                company_id: this.state.companyId,
-                date_from: this.state.dateFrom || false,
-                date_to: this.state.dateTo,
-                journal_ids: [[6, 0, this.state.journalIds || []]],
-                target_move: this.state.targetMove,
-                cash_basis: this.state.cashBasis,
-                analytic_account_ids: [[6, 0, this.state.analyticAccountIds || []]],
-                enable_filter: hasPeriodComparison,
-                label_filter: this.comparisonSourceLabel,
-                filter_cmp: hasPeriodComparison ? "filter_date" : "filter_no",
-                date_from_cmp: hasPeriodComparison ? comparisonContext.date_from || false : false,
-                date_to_cmp: hasPeriodComparison ? comparisonContext.date_to || false : false,
-                debit_credit: this.state.debitCredit,
-                comparison_period_ranges: hasPeriodComparison
-                    ? this.state.comparisonContexts.map(({ date_from, date_to }) => ({ date_from, date_to }))
-                    : [],
-                comparison_sort: this.state.comparisonSort,
-                comparison_display: this.state.comparisonDisplay,
-                comparison_mode: this.state.comparisonMode,
-                percentage_of_row_key: this.state.percentageOfRowKey || false,
-                financial_budget_id: this.state.budgetId || false,
-            }]);
+            const wizardIds = await this.orm.create("accounting.report", [this.getReportWizardValues()]);
             const action = await this.orm.call(
                 "accounting.report", "action_export_xlsx", [[wizardIds[0]]]
             );

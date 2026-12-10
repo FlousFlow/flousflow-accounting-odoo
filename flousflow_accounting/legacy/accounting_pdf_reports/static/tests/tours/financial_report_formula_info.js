@@ -57,18 +57,28 @@ registry.category("web_tour.tours").add("ff_balance_sheet_formula_info", {
             },
         },
         {
-            trigger: ".ff_fr_toolbar .ff_fr_title button[aria-label='Report actions']",
-            run: "click",
+            trigger: ".ff_fr_toolbar .ff_fr_controls",
+            run() {
+                if (!document.querySelector(".ff_fr_controls .ff_fr_journal_filter") ||
+                        !document.querySelector(".ff_fr_controls .dropdown-toggle") ||
+                        document.querySelector(".ff_fr_budget_selector")) {
+                    throw new Error("The Enterprise-style financial report controls are incomplete.");
+                }
+                if (!document.querySelector(".ff_fr_exports button")) {
+                    throw new Error("The PDF and XLSX actions are missing from the report toolbar.");
+                }
+            },
         },
         {
-            trigger: ".ff_fr_toolbar .dropdown-menu .dropdown-item",
-            run: "click",
+            trigger: ".ff_fr_exports button",
+            run() {
+                document.querySelector(".ff_fr_exports button").click();
         },
         {
             trigger: ".ff_fr_table",
             run() {
-                if (!document.querySelector(".ff_fr_toolbar .ff_fr_title button[aria-label='Report actions']")) {
-                    throw new Error("The financial report output menu was not restored after XLSX export.");
+                if (!document.querySelector(".ff_fr_exports button")) {
+                    throw new Error("The financial report export controls were not restored after XLSX export.");
                 }
             },
         },

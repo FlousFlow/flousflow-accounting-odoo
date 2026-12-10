@@ -1144,6 +1144,7 @@ class ReportFinancial(models.AbstractModel):
             'date_from': date_from or False,
             'date_to': date_to,
             'currency_id': company.currency_id.id,
+            'currency_symbol': company.currency_id.symbol,
             'company_id': company.id,
             'company_name': company.display_name,
             'draft_count': self.env['account.move'].search_count(drafts_domain),

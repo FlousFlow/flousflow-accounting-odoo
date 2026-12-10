@@ -16052,3 +16052,60 @@ msgstr "إجمالي التحصيل"
 #: code:addons/flousflow_accounting/static/src/legacy/accounting_pdf_reports/aged_partner/aged_partner.js:0
 msgid "Enter a valid period end day between 1 and 14640."
 msgstr "أدخل نهاية فترة صحيحة بين يوم واحد و14640 يومًا."
+
+#. module: flousflow_accounting
+msgid "Select All"
+msgstr "تحديد الكل"
+
+#. module: flousflow_accounting
+msgid "Clear"
+msgstr "مسح"
+
+#. module: flousflow_accounting
+msgid "Options:"
+msgstr "الخيارات:"
+
+#. module: flousflow_accounting
+msgid "Previous"
+msgstr "السابق"
+
+#. module: flousflow_accounting
+msgid "Next"
+msgstr "التالي"
+
+#. module: flousflow_accounting
+msgid "No Budget"
+msgstr "بدون موازنة"
+
+#. module: flousflow_accounting
+msgid "Display Scale"
+msgstr "مقياس العرض"
+
+#. module: flousflow_accounting
+msgid "Units"
+msgstr "الوحدات"
+
+#. module: flousflow_accounting
+msgid "Rounded Units"
+msgstr "وحدات مقربة"
+
+#. module: flousflow_accounting
+msgid "Thousands"
+msgstr "الآلاف"
+
+#. module: flousflow_accounting
+msgid "Millions"
+msgstr "الملايين"
+
+#. module: flousflow_accounting
+msgid "Create Budget"
+msgstr "إنشاء موازنة"
+
+#. module: flousflow_accounting
+msgid "In"
+msgstr "في"
+
+#. module: flousflow_accounting
+#. odoo-javascript
+msgid "The PDF report could not be exported."
+msgstr "تعذر تصدير تقرير PDF."

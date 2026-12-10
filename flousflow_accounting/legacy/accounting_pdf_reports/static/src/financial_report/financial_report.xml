@@ -21,31 +21,27 @@
                             </div>
                         </div>
                     </div>
-                    <div class="dropdown d-inline-block">
-                        <button class="btn btn-link" title="Report actions" data-bs-toggle="dropdown" aria-label="Report actions">
-                            <i class="fa fa-cog"/>
-                        </button>
-                        <div class="dropdown-menu dropdown-menu-end">
-                            <button t-if="this.state.reportId" class="dropdown-item" type="button" t-on-click="this.exportXlsx">
-                                <i class="fa fa-file-excel-o me-2"/>XLSX
-                            </button>
-                        </div>
-                    </div>
+                </div>
+                <div t-if="this.state.reportId" class="ff_fr_exports">
+                    <button class="btn btn-outline-secondary" type="button" t-on-click="this.exportXlsx">XLSX</button>
+                    <button class="btn btn-outline-secondary" type="button" t-on-click="this.exportPdf">PDF</button>
                 </div>
                 <div class="ff_fr_controls">
                     <label t-if="!this.isProfitLoss" class="btn btn-outline-secondary"><i class="fa fa-calendar me-1"/>As of
                         <input type="date" t-att-value="this.state.dateTo" t-on-change="(ev) => this.onDateChange('dateTo', ev)"/>
                     </label>
                     <div t-if="this.isProfitLoss" class="btn-group ff_fr_period_selector">
-                        <button t-if="this.state.periodType !== 'custom'" class="btn btn-outline-secondary" type="button"
-                                aria-label="Previous period" t-on-click="() => this.movePeriod(-1)">
-                            <i class="fa fa-chevron-left"/>
-                        </button>
                         <button class="btn btn-outline-secondary dropdown-toggle" type="button" data-bs-toggle="dropdown"
                                 aria-label="Report period">
                             <i class="fa fa-calendar me-1"/><t t-out="this.periodLabel"/>
                         </button>
                         <div class="dropdown-menu dropdown-menu-end p-2 ff_fr_period_menu">
+                            <div class="d-flex gap-2 px-2 pb-2">
+                                <button t-if="this.state.periodType !== 'custom'" class="btn btn-sm btn-outline-secondary flex-fill"
+                                        type="button" t-on-click="() => this.movePeriod(-1)">Previous</button>
+                                <button t-if="this.state.periodType !== 'custom'" class="btn btn-sm btn-outline-secondary flex-fill"
+                                        type="button" t-on-click="() => this.movePeriod(1)">Next</button>
+                            </div>
                             <button class="dropdown-item" t-att-class="this.state.periodType === 'month' ? 'active' : ''"
                                     type="button" t-on-click="() => this.selectPeriod('month')">Month</button>
                             <button class="dropdown-item" t-att-class="this.state.periodType === 'quarter' ? 'active' : ''"
@@ -64,36 +60,6 @@
                                            t-on-change="(ev) => this.onCustomDateChange('dateTo', ev)"/>
                                 </label>
                             </div>
-                        </div>
-                        <button t-if="this.state.periodType !== 'custom'" class="btn btn-outline-secondary" type="button"
-                                aria-label="Next period" t-on-click="() => this.movePeriod(1)">
-                            <i class="fa fa-chevron-right"/>
-                        </button>
-                    </div>
-                    <div t-if="this.isProfitLoss" class="dropdown ff_fr_budget_selector">
-                        <button class="btn btn-outline-secondary dropdown-toggle" type="button"
-                                data-bs-toggle="dropdown" aria-label="Budget">
-                            <i class="fa fa-bar-chart me-1"/><t t-out="this.selectedBudget?.name || 'Budget'"/>
-                        </button>
-                        <div class="dropdown-menu dropdown-menu-end p-2 ff_fr_budget_menu">
-                            <input class="form-control form-control-sm mb-2" type="search" aria-label="Search budgets"
-                                   placeholder="Search budgets" t-att-value="this.state.budgetSearch"
-                                   t-on-click="(ev) => ev.stopPropagation()"
-                                   t-on-input="(ev) => this.state.budgetSearch = ev.target.value"/>
-                            <div class="ff_fr_budget_options">
-                                <button t-if="this.state.budgetId" class="dropdown-item" type="button"
-                                        t-on-click="() => this.selectBudget(false)">Clear budget</button>
-                                <button t-foreach="this.visibleBudgets" t-as="budget" t-key="budget.id"
-                                        class="dropdown-item" type="button"
-                                        t-on-click="() => this.selectBudget(budget.id)"
-                                        t-out="budget.name"/>
-                                <div t-if="!this.visibleBudgets.length" class="dropdown-item-text text-muted">
-                                    No budgets found
-                                </div>
-                            </div>
-                            <div t-if="this.state.canEditFinancialBudget" class="dropdown-divider"/>
-                            <button t-if="this.state.canEditFinancialBudget" class="dropdown-item" type="button"
-                                    t-on-click="this.openBudgetDialog">Create</button>
                         </div>
                     </div>
                     <div class="dropdown">
@@ -149,14 +115,50 @@
                             </div>
                         </div>
                     </div>
+                    <div class="dropdown ff_fr_journal_filter">
+                        <button class="btn btn-outline-secondary dropdown-toggle" type="button" data-bs-toggle="dropdown">
+                            <i class="fa fa-book me-1"/><t t-out="this.journalFilterLabel"/>
+                        </button>
+                        <div class="dropdown-menu dropdown-menu-end p-3 ff_fr_filter_menu">
+                            <div class="d-flex justify-content-between align-items-center mb-2">
+                                <span class="fw-semibold">Journals</span>
+                                <button class="btn btn-link btn-sm p-0" type="button"
+                                        t-on-click="() => { this.state.journalIds = this.state.journals.map((journal) => journal.id); this.loadReport(); }">Select All</button>
+                            </div>
+                            <label t-foreach="this.state.journals" t-as="journal" t-key="journal.id" class="form-check mb-1">
+                                <input class="form-check-input" type="checkbox"
+                                       t-att-checked="this.state.journalIds.includes(journal.id)"
+                                       t-on-change="(ev) => this.toggleJournal(journal.id, ev)"/>
+                                <span class="form-check-label" t-out="journal.name"/>
+                            </label>
+                        </div>
+                    </div>
+                    <div t-if="this.isProfitLoss" class="dropdown ff_fr_analytic_filter">
+                        <button class="btn btn-outline-secondary dropdown-toggle" type="button" data-bs-toggle="dropdown">
+                            <i class="fa fa-sitemap me-1"/><t t-out="this.analyticFilterLabel"/>
+                        </button>
+                        <div class="dropdown-menu dropdown-menu-end p-3 ff_fr_filter_menu">
+                            <div class="d-flex justify-content-between align-items-center mb-2">
+                                <span class="fw-semibold">Analytic Accounts</span>
+                                <button class="btn btn-link btn-sm p-0" type="button"
+                                        t-on-click="() => { this.state.analyticAccountIds = []; this.loadReport(); }">Clear</button>
+                            </div>
+                            <label t-foreach="this.state.analyticAccounts" t-as="analytic" t-key="analytic.id" class="form-check mb-1">
+                                <input class="form-check-input" type="checkbox"
+                                       t-att-checked="this.state.analyticAccountIds.includes(analytic.id)"
+                                       t-on-change="(ev) => this.toggleAnalyticAccount(analytic.id, ev)"/>
+                                <span class="form-check-label" t-out="analytic.name"/>
+                            </label>
+                        </div>
+                    </div>
                     <div class="dropdown">
                         <button class="btn btn-outline-secondary dropdown-toggle" data-bs-toggle="dropdown">
-                            <i class="fa fa-sliders me-1"/><t t-if="this.state.targetMove === 'posted'">Posted Entries</t><t t-else="">All Entries</t>, <t t-if="this.state.cashBasis">Cash Basis</t><t t-else="">Accrual Basis</t>
+                            <i class="fa fa-sliders me-1"/>Options: <t t-if="this.state.targetMove === 'posted'">Posted Entries Only</t><t t-else="">All Entries</t>, <t t-if="this.state.cashBasis">Cash Basis</t><t t-else="">Accrual Basis</t>
                             <t t-if="this.state.debitCredit">, Debit/Credit</t>
                         </button>
                         <div class="dropdown-menu p-3 ff_fr_filter_menu">
                             <label class="form-check mb-2"><input class="form-check-input" type="radio" name="ff_target_move" t-att-checked="this.state.targetMove === 'posted'"
-                                t-on-change="() => { this.state.targetMove = 'posted'; this.loadReport(); }"/><span class="form-check-label">All Posted Entries</span></label>
+                                t-on-change="() => { this.state.targetMove = 'posted'; this.loadReport(); }"/><span class="form-check-label">Posted Entries Only</span></label>
                             <label class="form-check mb-2"><input class="form-check-input" type="radio" name="ff_target_move" t-att-checked="this.state.targetMove === 'all'"
                                 t-on-change="() => { this.state.targetMove = 'all'; this.loadReport(); }"/><span class="form-check-label">All Entries</span></label>
                             <label class="form-check mb-2"><input class="form-check-input ff_fr_cash_basis" type="checkbox" t-att-checked="this.state.cashBasis"
@@ -169,26 +171,30 @@
                                 t-on-change="() => this.state.hideZero = !this.state.hideZero"/><span class="form-check-label">Hide lines at 0</span></label>
                             <label class="form-check mb-2"><input class="form-check-input" type="checkbox" t-att-checked="this.state.debitCredit"
                                 t-on-change="() => { this.state.debitCredit = !this.state.debitCredit; this.loadReport(); }"/><span class="form-check-label">Display Debit/Credit Columns</span></label>
-                            <label class="form-label mt-2">Journals</label>
-                            <select class="form-select" multiple="multiple" size="6" t-on-change="this.onJournalsChange">
-                                <option t-foreach="this.state.journals" t-as="journal" t-key="journal.id" t-att-value="journal.id"
-                                        t-att-selected="this.state.journalIds.includes(journal.id)" t-out="journal.name"/>
-                            </select>
                             <t t-if="this.isProfitLoss">
-                                <label class="form-label mt-2">Analytic Accounts</label>
-                                <select class="form-select" multiple="multiple" size="5" t-on-change="this.onAnalyticAccountsChange">
-                                    <option t-foreach="this.state.analyticAccounts" t-as="analytic" t-key="analytic.id"
-                                            t-att-value="analytic.id"
-                                            t-att-selected="this.state.analyticAccountIds.includes(analytic.id)"
-                                            t-out="analytic.name"/>
+                                <div class="dropdown-divider"/>
+                                <label class="form-label">Budget</label>
+                                <input class="form-control form-control-sm mb-2" type="search" placeholder="Search budgets"
+                                       t-att-value="this.state.budgetSearch"
+                                       t-on-click="(ev) => ev.stopPropagation()"
+                                       t-on-input="(ev) => this.state.budgetSearch = ev.target.value"/>
+                                <select class="form-select mb-2" t-att-value="this.state.budgetId || ''" t-on-change="this.onBudgetChange">
+                                    <option value="">No Budget</option>
+                                    <option t-foreach="this.visibleBudgets" t-as="budget" t-key="budget.id"
+                                            t-att-value="budget.id" t-out="budget.name"/>
                                 </select>
+                                <button t-if="this.state.canEditFinancialBudget" class="btn btn-link btn-sm p-0"
+                                        type="button" t-on-click="this.openBudgetDialog">Create Budget</button>
                             </t>
+                            <div class="dropdown-divider"/>
+                            <label class="form-label">Display Scale</label>
+                            <select class="form-select ff_fr_scale" t-att-value="this.state.scale" t-on-change="(ev) => this.state.scale = ev.target.value">
+                                <option value="unit">Units</option><option value="rounded">Rounded Units</option>
+                                <option value="thousand">Thousands</option><option value="million">Millions</option>
+                            </select>
                         </div>
                     </div>
-                    <select class="form-select ff_fr_scale" t-att-value="this.state.scale" t-on-change="(ev) => this.state.scale = ev.target.value">
-                        <option value="unit">In .$</option><option value="rounded">In $</option>
-                        <option value="thousand">In k$</option><option value="million">In M$</option>
-                    </select>
+                    <span class="btn btn-outline-secondary ff_fr_currency">In <t t-out="this.state.currencySymbol"/></span>
                 </div>
             </div>
             <div class="o_content">
