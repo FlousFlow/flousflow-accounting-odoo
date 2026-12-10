@@ -1,6 +1,7 @@
 /** @odoo-module **/
 
 import { _t } from "@web/core/l10n/translation";
+import { localization } from "@web/core/l10n/localization";
 import { registry } from "@web/core/registry";
 import { useService } from "@web/core/utils/hooks";
 import { formatFloat, formatMonetary } from "@web/views/fields/formatters";
@@ -55,6 +56,11 @@ export class FinancialReport extends Component {
             journalIds: false,
             analyticAccounts: [],
             analyticAccountIds: false,
+            analyticPlans: [],
+            analyticAccountGroupByIds: [],
+            analyticPlanGroupByIds: [],
+            analyticGroups: [],
+            currencyScaleNames: {},
             expanded: [],
             hideZero: false,
             draftCount: 0,
@@ -204,7 +210,16 @@ export class FinancialReport extends Component {
                 return this.state.comparisonSort === "ascending" ? order : -order;
             });
         }
-        return columns;
+        const groups = this.state.analyticGroups || [];
+        return columns.flatMap((column) => [
+            ...groups.map((group) => ({
+                ...column,
+                key: `${column.key}-${group.key}`,
+                analyticGroupKey: group.key,
+                label: `${this.formatPeriodRange(column.date_from, column.date_to, this.state.periodType)} – ${group.name}`,
+            })),
+            { ...column, label: this.formatPeriodRange(column.date_from, column.date_to, this.state.periodType) },
+        ]);
     }
 
     get percentageOfBaseLine() {
@@ -343,7 +358,8 @@ export class FinancialReport extends Component {
                     this.state.comparisonMode, this.state.comparisonDateFrom || false,
                     this.state.comparisonDateTo || false, this.state.comparisonPeriods,
                     null, this.state.budgetId || false, this.state.cashBasis,
-                    this.state.analyticAccountIds || false]
+                    this.state.analyticAccountIds || false,
+                    this.state.analyticAccountGroupByIds, this.state.analyticPlanGroupByIds]
             );
             if (this.isProfitLoss && this.state.periodType === "fiscal_year" &&
                     !this.state.dateFrom && !this.state.dateTo) {
@@ -365,6 +381,9 @@ export class FinancialReport extends Component {
             this.state.currencyId = data.currency_id;
             this.state.currencySymbol = data.currency_symbol || "";
             this.state.analyticAccounts = data.analytic_accounts || [];
+            this.state.analyticPlans = data.analytic_plans || [];
+            this.state.analyticGroups = data.analytic_groups || [];
+            this.state.currencyScaleNames = data.currency_scale_names || {};
             this.state.companyId = data.company_id;
             this.state.companyName = data.company_name;
             this.state.canEditFinancialBudget = data.can_edit_financial_budget;
@@ -521,10 +540,21 @@ export class FinancialReport extends Component {
     }
 
     periodColumnAmount(line, column) {
+        if (column.analyticGroupKey) {
+            const groupValues = line.analytic_group_values?.[column.analyticGroupKey] || {};
+            return column.index < 0
+                ? Number(groupValues.balance || 0)
+                : Number(groupValues.balance_cmp_list?.[column.index] ?? groupValues.balance_cmp ?? 0);
+        }
         return column.index < 0 ? Number(line.balance || 0) : this.comparisonAmount(line, column.index);
     }
 
     get journalFilterLabel() {
+        if (localization.code.startsWith("ar")) {
+            return !this.state.journalIds || !this.state.journalIds.length || this.state.journalIds.length === this.state.journals.length
+                ? "كافة اليوميات"
+                : `دفاتر اليومية (${this.state.journalIds.length})`;
+        }
         if (!this.state.journalIds || !this.state.journalIds.length || this.state.journalIds.length === this.state.journals.length) {
             return _t("All Journals");
         }
@@ -533,6 +563,9 @@ export class FinancialReport extends Component {
 
     get analyticFilterLabel() {
         const selected = this.state.analyticAccountIds || [];
+        if (localization.code.startsWith("ar")) {
+            return selected.length ? `التصفية التحليلية (${selected.length})` : "التصفية التحليلية";
+        }
         return selected.length ? _t("Analytic Filter (%s)", selected.length) : _t("Analytic Filter");
     }
 
@@ -557,6 +590,22 @@ export class FinancialReport extends Component {
 
     async clearAnalyticFilter() {
         this.state.analyticAccountIds = [];
+        await this.loadReport();
+    }
+
+    get analyticGroupByLabel() {
+        const count = this.state.analyticAccountGroupByIds.length + this.state.analyticPlanGroupByIds.length;
+        if (localization.code.startsWith("ar")) {
+            return count ? `التجميع التحليلي حسب (${count})` : "التجميع التحليلي حسب";
+        }
+        return count ? `${_t("Analytic Group By")} (${count})` : _t("Analytic Group By");
+    }
+
+    async onAnalyticGroupByToggle(kind, id, event) {
+        const key = kind === "account" ? "analyticAccountGroupByIds" : "analyticPlanGroupByIds";
+        const selected = new Set(this.state[key]);
+        event.target.checked ? selected.add(id) : selected.delete(id);
+        this.state[key] = [...selected];
         await this.loadReport();
     }
 
@@ -597,10 +646,17 @@ export class FinancialReport extends Component {
             million: { divisor: 1000000, digits: [69, 2], suffix: "M" },
         };
         const scale = scales[this.state.scale];
-        return `${formatMonetary((value || 0) / scale.divisor, {
+        const formatted = formatMonetary((value || 0) / scale.divisor, {
             currencyId: this.state.currencyId,
             digits: scale.digits,
-        })}${scale.suffix}`;
+        });
+        if (this.state.scale === "thousand") {
+            return `${formatFloat((value || 0) / 1000, { digits: [69, 2] })} ${this.state.currencyScaleNames.thousands || `K${this.state.currencySymbol}`}`;
+        }
+        if (this.state.scale === "million") {
+            return `${formatFloat((value || 0) / 1000000, { digits: [69, 2] })} ${this.state.currencyScaleNames.millions || `M${this.state.currencySymbol}`}`;
+        }
+        return formatted;
     }
 
     formatFormulaValue(value) {
@@ -649,6 +705,8 @@ export class FinancialReport extends Component {
             default_cash_basis: this.state.cashBasis,
             default_journal_ids: this.state.journalIds,
             default_analytic_account_ids: this.state.analyticAccountIds || [],
+            default_analytic_account_groupby_ids: this.state.analyticAccountGroupByIds,
+            default_analytic_plan_groupby_ids: this.state.analyticPlanGroupByIds,
             default_enable_filter: hasPeriodComparison,
             default_label_filter: this.comparisonSourceLabel,
             default_filter_cmp: hasPeriodComparison ? "filter_date" : "filter_no",
@@ -680,6 +738,8 @@ export class FinancialReport extends Component {
                 date_to: this.state.dateTo,
                 journal_ids: [[6, 0, this.state.journalIds || []]],
                 analytic_account_ids: [[6, 0, this.state.analyticAccountIds || []]],
+                analytic_account_groupby_ids: [[6, 0, this.state.analyticAccountGroupByIds]],
+                analytic_plan_groupby_ids: [[6, 0, this.state.analyticPlanGroupByIds]],
                 target_move: this.state.targetMove,
                 cash_basis: this.state.cashBasis,
                 enable_filter: hasPeriodComparison,
@@ -720,6 +780,8 @@ export class FinancialReport extends Component {
                 date_to: this.state.dateTo,
                 journal_ids: [[6, 0, this.state.journalIds || []]],
                 analytic_account_ids: [[6, 0, this.state.analyticAccountIds || []]],
+                analytic_account_groupby_ids: [[6, 0, this.state.analyticAccountGroupByIds]],
+                analytic_plan_groupby_ids: [[6, 0, this.state.analyticPlanGroupByIds]],
                 target_move: this.state.targetMove,
                 cash_basis: this.state.cashBasis,
                 enable_filter: hasPeriodComparison,

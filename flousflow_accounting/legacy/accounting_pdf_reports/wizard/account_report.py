@@ -49,6 +49,12 @@ class AccountingReport(models.TransientModel):
     financial_budget_id = fields.Many2one('account.financial.budget', string='Financial Budget')
     cash_basis = fields.Boolean(string='Cash Basis Method')
     analytic_account_ids = fields.Many2many('account.analytic.account', string='Analytic Accounts')
+    analytic_account_groupby_ids = fields.Many2many(
+        'account.analytic.account', 'accounting_report_analytic_group_account_rel',
+        'wizard_id', 'account_id', string='Analytic Grouping Accounts')
+    analytic_plan_groupby_ids = fields.Many2many(
+        'account.analytic.plan', 'accounting_report_analytic_group_plan_rel',
+        'wizard_id', 'plan_id', string='Analytic Grouping Plans')
 
     def _build_comparison_context(self, data):
         result = {}
@@ -74,6 +80,7 @@ class AccountingReport(models.TransientModel):
             'comparison_mode', 'percentage_of_row_key', 'financial_budget_id',
             'cash_basis',
             'analytic_account_ids',
+            'analytic_account_groupby_ids', 'analytic_plan_groupby_ids',
         ])[0]}
         for field in ['account_report_id']:
             if isinstance(data['form'][field], tuple):
@@ -91,6 +98,7 @@ class AccountingReport(models.TransientModel):
             'comparison_mode', 'percentage_of_row_key',
             'financial_budget_id', 'cash_basis',
             'analytic_account_ids',
+            'analytic_account_groupby_ids', 'analytic_plan_groupby_ids',
         ])[0])
         return self.env.ref('flousflow_accounting.apr__action_report_financial').report_action(
             self, data=data, config=False)
@@ -121,6 +129,8 @@ class AccountingReport(models.TransientModel):
             else form.get('financial_budget_id') or False,
             cash_basis=bool(form.get('cash_basis')),
             analytic_account_ids=form.get('analytic_account_ids') or [],
+            analytic_account_groupby_ids=form.get('analytic_account_groupby_ids') or [],
+            analytic_plan_groupby_ids=form.get('analytic_plan_groupby_ids') or [],
         )
 
     def _prepare_export_data(self, form, report_data):
@@ -143,24 +153,33 @@ class AccountingReport(models.TransientModel):
                 return f"{_('From')} {format_date(self.env, start)}"
             return _('Balance')
 
-        columns = [{
+        base_columns = [{
             'key': 'current', 'index': -1, 'current': True,
             'date_from': form.get('date_from') or False,
             'date_to': form.get('date_to') or False,
             'label': period_label(form.get('date_from'), form.get('date_to'), current=True),
         }]
-        columns.extend({
+        base_columns.extend({
             'key': f'comparison-{index}', 'index': index, 'current': False,
             'date_from': context.get('date_from') or False,
             'date_to': context.get('date_to') or False,
             'label': period_label(context.get('date_from'), context.get('date_to')),
         } for index, context in enumerate(comparison_contexts))
-        columns.sort(
+        base_columns.sort(
             key=lambda column: fields.Date.to_string(fields.Date.to_date(
                 column['date_from'] or column['date_to']
             )) if column['date_from'] or column['date_to'] else '',
             reverse=form.get('comparison_sort', 'descending') != 'ascending',
         )
+        columns = []
+        for column in base_columns:
+            columns.extend({
+                **column,
+                'key': f"{column['key']}-{group['key']}",
+                'analytic_group_key': group['key'],
+                'label': f"{column['label']} – {group['name']}",
+            } for group in report_data.get('analytic_groups', []))
+            columns.append(column)
         comparison_mode = form.get('comparison_mode') or 'none'
         percentage_base_key = form.get('percentage_of_row_key') if comparison_mode == 'percentage_of' else False
         percentage_base = next((line for line in report_data['lines']
@@ -225,6 +244,7 @@ class AccountingReport(models.TransientModel):
             'comparison_period_ranges', 'comparison_sort', 'comparison_display',
             'comparison_mode', 'percentage_of_row_key',
             'financial_budget_id', 'cash_basis', 'analytic_account_ids',
+            'analytic_account_groupby_ids', 'analytic_plan_groupby_ids',
         ])[0]
         if self.enable_filter:
             form['comparison_context'] = self._build_comparison_context({'form': form})
@@ -292,7 +312,15 @@ class AccountingReport(models.TransientModel):
                         sheet.write_blank(row_index, column, None)
                     column += 1
             for period_column in report_data['period_columns']:
-                if period_column['current']:
+                if period_column.get('analytic_group_key'):
+                    grouped_values = line.get('analytic_group_values', {}).get(
+                        period_column['analytic_group_key'], {})
+                    if period_column['current']:
+                        amount = grouped_values.get('balance', 0.0)
+                    else:
+                        amounts = grouped_values.get('balance_cmp_list') or [grouped_values.get('balance_cmp', 0.0)]
+                        amount = amounts[period_column['index']] if period_column['index'] < len(amounts) else 0.0
+                elif period_column['current']:
                     amount = line.get('balance', 0.0)
                 else:
                     amounts = line.get('balance_cmp_list') or [line.get('balance_cmp', 0.0)]

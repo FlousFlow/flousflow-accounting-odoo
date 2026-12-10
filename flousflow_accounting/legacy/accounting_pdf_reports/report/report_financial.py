@@ -359,7 +359,8 @@ class ReportFinancial(models.AbstractModel):
                              comparison_mode='previous_period', comparison_date_from=None,
                              comparison_date_to=None, comparison_periods=1,
                              comparison_period_ranges=None, financial_budget_id=None,
-                             cash_basis=False, analytic_account_ids=None):
+                             cash_basis=False, analytic_account_ids=None,
+                             analytic_account_groupby_ids=None, analytic_plan_groupby_ids=None):
         """Return the native financial-report hierarchy for the Odoo web client."""
         if not self.env.user.has_group('account.group_account_readonly'):
             from odoo.exceptions import AccessError
@@ -395,6 +396,24 @@ class ReportFinancial(models.AbstractModel):
             ])
             if set(analytic_accounts.ids) != requested_analytic_ids:
                 raise UserError(_('One or more selected analytic accounts are unavailable for this company.'))
+        analytic_account_groups = self.env['account.analytic.account'].browse([])
+        requested_group_account_ids = {int(value) for value in (analytic_account_groupby_ids or [])}
+        if requested_group_account_ids:
+            analytic_account_groups = self.env['account.analytic.account'].search([
+                ('id', 'in', list(requested_group_account_ids)),
+                '|', ('company_id', '=', False), ('company_id', 'child_of', company.id),
+            ])
+            if set(analytic_account_groups.ids) != requested_group_account_ids:
+                raise UserError(_('One or more selected analytic grouping accounts are unavailable for this company.'))
+        requested_plan_ids = {int(value) for value in (analytic_plan_groupby_ids or [])}
+        analytic_plans = self.env['account.analytic.plan'].browse([])
+        if requested_plan_ids:
+            analytic_plans = self.env['account.analytic.plan'].search([
+                ('id', 'in', list(requested_plan_ids)),
+                '|', ('company_id', '=', False), ('company_id', 'child_of', company.id),
+            ])
+            if set(analytic_plans.ids) != requested_plan_ids:
+                raise UserError(_('One or more selected analytic grouping plans are unavailable for this company.'))
         context = {
             'date_from': date_from or False,
             'date_to': date_to or False,
@@ -1132,6 +1151,40 @@ class ReportFinancial(models.AbstractModel):
                 account_id = line.get('account_id')
                 if account_id:
                     line['budget_line_id'] = line_ids_by_account.get(account_id)
+        analytic_groups = []
+        group_account_sets = []
+        for account in analytic_account_groups:
+            analytic_groups.append({'key': f'account:{account.id}', 'name': account.display_name})
+            group_account_sets.append((f'account:{account.id}', [account.id]))
+        for plan in analytic_plans:
+            plan_accounts = self.env['account.analytic.account'].search([
+                ('plan_id', 'child_of', plan.id),
+                '|', ('company_id', '=', False), ('company_id', 'child_of', company.id),
+            ])
+            analytic_groups.append({'key': f'plan:{plan.id}', 'name': plan.display_name})
+            group_account_sets.append((f'plan:{plan.id}', plan_accounts.ids))
+        if group_account_sets:
+            lines_by_key = {line.get('row_key'): line for line in lines if line.get('row_key')}
+            for group_key, group_account_ids in group_account_sets:
+                selected_group_accounts = (list(set(analytic_accounts.ids) & set(group_account_ids))
+                                           if analytic_accounts else group_account_ids)
+                if not selected_group_accounts:
+                    grouped_by_key = {}
+                else:
+                    grouped = self.get_interactive_data(
+                        report.id, date_from, date_to, target_move, journals.ids,
+                        comparison, debit_credit, None, period_type, comparison_mode,
+                        comparison_date_from, comparison_date_to, comparison_periods,
+                        comparison_period_ranges, financial_budget.id or False, cash_basis,
+                        selected_group_accounts,
+                    )
+                    grouped_by_key = {line.get('row_key'): line for line in grouped['lines'] if line.get('row_key')}
+                for row_key, line in lines_by_key.items():
+                    grouped_line = grouped_by_key.get(row_key, {})
+                    line.setdefault('analytic_group_values', {})[group_key] = {
+                        field: grouped_line.get(field, [] if field == 'balance_cmp_list' else 0.0)
+                        for field in ('balance', 'balance_cmp', 'balance_cmp_list')
+                    }
         return {
             'name': report.display_name,
             'lines': [add_formula_info(line) for line in lines],
@@ -1159,6 +1212,16 @@ class ReportFinancial(models.AbstractModel):
                 '|', ('company_id', '=', False), ('company_id', 'child_of', company.id),
             ]).read(['name', 'plan_id']),
             'analytic_account_ids': analytic_accounts.ids,
+            'analytic_groups': analytic_groups,
+            'analytic_plans': analytic_plans.read(['name', 'company_id']),
+            'analytic_account_groupby_ids': analytic_account_groups.ids,
+            'analytic_plan_groupby_ids': analytic_plans.ids,
+            'currency_scale_names': {
+                'decimals': f'.{company.currency_id.symbol}',
+                'units': company.currency_id.symbol,
+                'thousands': f'K{company.currency_id.symbol}',
+                'millions': f'M{company.currency_id.symbol}',
+            },
             'cash_basis_domain': list(self.env['account.move.line']._get_tax_exigible_domain())
                                  if cash_basis else [],
             'financial_budget': {'id': financial_budget.id, 'name': financial_budget.name}

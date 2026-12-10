@@ -58,7 +58,9 @@
                                         <span t-if="line.get('show_amount', True)" t-out="line.get('credit', 0.0)" t-options="{'widget': 'monetary', 'display_currency': res_company.currency_id}"/>
                                     </td>
                                     <td t-foreach="period_columns" t-as="period_column" class="text-end text-nowrap">
-                                        <t t-set="period_amount" t-value="line.get('balance', 0.0) if period_column['current'] else ((line.get('balance_cmp_list') or [line.get('balance_cmp', 0.0)])[period_column['index']] if period_column['index'] &lt; len(line.get('balance_cmp_list') or [line.get('balance_cmp', 0.0)]) else 0.0)"/>
+                                        <t t-if="period_column.get('analytic_group_key')" t-set="group_values" t-value="line.get('analytic_group_values', {}).get(period_column['analytic_group_key'], {})"/>
+                                        <t t-if="period_column.get('analytic_group_key')" t-set="period_amount" t-value="group_values.get('balance', 0.0) if period_column['current'] else ((group_values.get('balance_cmp_list') or [group_values.get('balance_cmp', 0.0)])[period_column['index']] if period_column['index'] &lt; len(group_values.get('balance_cmp_list') or [group_values.get('balance_cmp', 0.0)]) else 0.0)"/>
+                                        <t t-else="" t-set="period_amount" t-value="line.get('balance', 0.0) if period_column['current'] else ((line.get('balance_cmp_list') or [line.get('balance_cmp', 0.0)])[period_column['index']] if period_column['index'] &lt; len(line.get('balance_cmp_list') or [line.get('balance_cmp', 0.0)]) else 0.0)"/>
                                         <span t-if="line.get('show_amount', True)" t-out="period_amount" t-options="{'widget': 'monetary', 'display_currency': res_company.currency_id}"/>
                                     </td>
                                     <td t-if="show_budget" class="text-end text-nowrap">

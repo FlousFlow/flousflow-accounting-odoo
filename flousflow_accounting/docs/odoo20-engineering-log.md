@@ -1,5 +1,14 @@
 # Odoo 20 Engineering Log
 
+## 2026-12-10 — Profit and Loss analytic grouping controls
+
+- Module/version: `flousflow_accounting` 20.0.1.0.93.
+- Requirement: align the Community Profit and Loss toolbar with Enterprise by adding working analytic account/plan grouping and the native company-currency display scale selector.
+- Design: calculate each selected analytic group through the existing company/date/journal/state/cash-basis report engine; add its balances as separate period columns, and carry those columns into PDF/XLSX export.
+- Scope: analytic group account/plan IDs are validated against the active company; plan selection includes descendant analytic accounts. The currency selector changes display scale only and does not convert currencies.
+- Verification: static syntax/XML checks and live `health_jewel` UI/export checks pending; do not consider parity complete until compared with Enterprise on the same period and filters.
+- Risk/boundary: exact parity of Enterprise analytic distribution allocation and current source data values remains to be proven against the live report.
+
 ## 2026-11-25 — Salesperson commission plans and runs
 
 - Module/version: `flousflow_accounting` 20.0.1.0.79.

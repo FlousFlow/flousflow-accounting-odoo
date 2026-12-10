@@ -7376,6 +7376,11 @@ msgstr "التصفية التحليلية (%s)"
 
 #. module: flousflow_accounting
 #. odoo-javascript
+msgid "Analytic Group By"
+msgstr "التجميع التحليلي حسب"
+
+#. module: flousflow_accounting
+#. odoo-javascript
 msgid "Journals (%s)"
 msgstr "دفاتر اليومية (%s)"
 
