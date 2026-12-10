@@ -108,11 +108,11 @@ registry.category("web_tour.tours").add("ff_profit_and_loss_revenue_formula_info
             trigger: ".ff_fr_table tbody tr",
             run() {
                 const revenueRow = [...document.querySelectorAll(".ff_fr_table tbody tr")]
-                    .find((row) => row.classList.contains("ff_fr_account") &&
+                    .find((row) => row.classList.contains("ff_fr_group") &&
                         row.querySelector(".ff_fr_info_button") &&
-                        row.querySelector("td")?.innerText.trim() === "Revenue");
+                        row.querySelector("td")?.innerText.trim() === "Operating Income");
                 if (!revenueRow) {
-                    throw new Error("The Revenue row with formula details is missing.");
+                    throw new Error("The Operating Income row with formula details is missing.");
                 }
                 revenueRow.querySelector(".ff_fr_info_button").click();
             },
@@ -128,13 +128,12 @@ registry.category("web_tour.tours").add("ff_profit_and_loss_revenue_formula_info
                 if (values.Engine !== "Odoo Domain" || values.Label !== "balance" ||
                         values.Formula !== "[('account_id.account_type', '=', 'income')]" ||
                         values.Subformula !== "-sum") {
-                    throw new Error(`Revenue formula metadata differs from Enterprise: ${JSON.stringify(values)}`);
+                    throw new Error(`Operating Income formula differs from Enterprise: ${JSON.stringify(values)}`);
                 }
             },
         },
     ],
 });
-
 
 registry.category("web_tour.tours").add("ff_profit_and_loss_enterprise_summary", {
     steps: () => [
@@ -144,20 +143,25 @@ registry.category("web_tour.tours").add("ff_profit_and_loss_enterprise_summary",
                 const rows = [...document.querySelectorAll(".ff_fr_table tbody tr")];
                 const labels = rows.map((row) => row.querySelector("td")?.textContent.trim());
                 const expected = [
-                    "Revenue", "Cost of Revenue", "Gross Profit", "Operating Expenses",
-                    "Operating Income (or Loss)", "Other Income", "Other Expenses",
-                    "Net Income", "Distributions and Withdrawals",
+                    "Net Profit", "Income", "Gross Profit", "Operating Income",
+                    "Cost of Revenue", "Expenses", "Expenses",
                 ];
                 if (JSON.stringify(labels) !== JSON.stringify(expected)) {
                     throw new Error(`P&L rows differ from Enterprise: ${JSON.stringify(labels)}`);
                 }
-                if (rows.some((row) => ["Income", "Expense"].includes(row.querySelector("td")?.textContent.trim()))) {
-                    throw new Error("Legacy Income/Expense wrappers are still displayed.");
-                }
-                for (const label of ["Gross Profit", "Operating Income (or Loss)", "Net Income"]) {
-                    const row = rows.find((item) => item.querySelector("td")?.textContent.trim() === label);
-                    if (!row?.classList.contains("ff_fr_total")) {
-                        throw new Error(`${label} is not styled as a total row.`);
+                const expectedStyles = [
+                    ["Net Profit", 0, "ff_fr_section"],
+                    ["Income", 0, "ff_fr_section"],
+                    ["Gross Profit", 1, "ff_fr_section"],
+                    ["Operating Income", 2, "ff_fr_group"],
+                    ["Cost of Revenue", 2, "ff_fr_group"],
+                    ["Expenses", 0, "ff_fr_section"],
+                    ["Expenses", 1, "ff_fr_group"],
+                ];
+                for (const [label, occurrence, className] of expectedStyles) {
+                    const matches = rows.filter((row) => row.querySelector("td")?.textContent.trim() === label);
+                    if (!matches[occurrence]?.classList.contains(className)) {
+                        throw new Error(`${label} is not styled at its Enterprise hierarchy level.`);
                     }
                 }
                 rows.find((row) => row.querySelector("td")?.textContent.trim() === "Gross Profit")
@@ -168,7 +172,7 @@ registry.category("web_tour.tours").add("ff_profit_and_loss_enterprise_summary",
             trigger: ".ff_fr_formula_popover[role='dialog']",
             run() {
                 const formula = document.querySelector(".ff_fr_formula_popover .ff_fr_formula_row code")?.textContent.trim();
-                if (formula !== "REV.balance - COS.balance") {
+                if (formula !== "OPINC.balance - COS.balance") {
                     throw new Error("Gross Profit formula differs from Enterprise: " + formula);
                 }
                 const grossProfitRow = [...document.querySelectorAll(".ff_fr_table tbody tr")]
@@ -177,22 +181,22 @@ registry.category("web_tour.tours").add("ff_profit_and_loss_enterprise_summary",
             },
         },
         {
-            trigger: ".ff_fr_table tbody tr.ff_fr_total",
+            trigger: ".ff_fr_table tbody tr",
             run() {
-                const netIncomeRow = [...document.querySelectorAll(".ff_fr_table tbody tr")]
-                    .find((row) => row.querySelector("td")?.textContent.trim() === "Net Income");
-                if (!netIncomeRow) {
-                    throw new Error("Net Income summary row is missing.");
+                const netProfitRow = [...document.querySelectorAll(".ff_fr_table tbody tr")]
+                    .find((row) => row.querySelector("td")?.textContent.trim() === "Net Profit");
+                if (!netProfitRow) {
+                    throw new Error("Net Profit summary row is missing.");
                 }
-                netIncomeRow.querySelector(".ff_fr_info_button").click();
+                netProfitRow.querySelector(".ff_fr_info_button").click();
             },
         },
         {
             trigger: ".ff_fr_formula_popover[role='dialog']",
             async run() {
                 await waitForFormula(
-                    "REV.balance + OIN.balance - COS.balance - EXP.balance - OEXP.balance",
-                    "Net Income formula differs from Enterprise",
+                    "OPINC.balance - COS.balance - EXP.balance",
+                    "Net Profit formula differs from Enterprise",
                 );
             },
         },

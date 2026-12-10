@@ -174,6 +174,15 @@
                                 <option t-foreach="this.state.journals" t-as="journal" t-key="journal.id" t-att-value="journal.id"
                                         t-att-selected="this.state.journalIds.includes(journal.id)" t-out="journal.name"/>
                             </select>
+                            <t t-if="this.isProfitLoss">
+                                <label class="form-label mt-2">Analytic Accounts</label>
+                                <select class="form-select" multiple="multiple" size="5" t-on-change="this.onAnalyticAccountsChange">
+                                    <option t-foreach="this.state.analyticAccounts" t-as="analytic" t-key="analytic.id"
+                                            t-att-value="analytic.id"
+                                            t-att-selected="this.state.analyticAccountIds.includes(analytic.id)"
+                                            t-out="analytic.name"/>
+                                </select>
+                            </t>
                         </div>
                     </div>
                     <select class="form-select ff_fr_scale" t-att-value="this.state.scale" t-on-change="(ev) => this.state.scale = ev.target.value">

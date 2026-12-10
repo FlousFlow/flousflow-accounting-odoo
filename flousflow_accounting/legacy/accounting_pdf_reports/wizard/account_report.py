@@ -48,6 +48,7 @@ class AccountingReport(models.TransientModel):
     percentage_of_row_key = fields.Char()
     financial_budget_id = fields.Many2one('account.financial.budget', string='Financial Budget')
     cash_basis = fields.Boolean(string='Cash Basis Method')
+    analytic_account_ids = fields.Many2many('account.analytic.account', string='Analytic Accounts')
 
     def _build_comparison_context(self, data):
         result = {}
@@ -57,6 +58,7 @@ class AccountingReport(models.TransientModel):
         # too, otherwise the comparison column spans every company of the switcher
         result['company_id'] = self.company_id.id or False
         result['tax_exigible'] = bool(data['form'].get('cash_basis'))
+        result['analytic_account_ids'] = self.analytic_account_ids
         if data['form']['filter_cmp'] == 'filter_date':
             result['date_from'] = data['form']['date_from_cmp']
             result['date_to'] = data['form']['date_to_cmp']
@@ -71,6 +73,7 @@ class AccountingReport(models.TransientModel):
             'comparison_sort', 'comparison_display', 'enable_filter',
             'comparison_mode', 'percentage_of_row_key', 'financial_budget_id',
             'cash_basis',
+            'analytic_account_ids',
         ])[0]}
         for field in ['account_report_id']:
             if isinstance(data['form'][field], tuple):
@@ -87,6 +90,7 @@ class AccountingReport(models.TransientModel):
             'comparison_period_ranges', 'comparison_sort', 'comparison_display',
             'comparison_mode', 'percentage_of_row_key',
             'financial_budget_id', 'cash_basis',
+            'analytic_account_ids',
         ])[0])
         return self.env.ref('flousflow_accounting.apr__action_report_financial').report_action(
             self, data=data, config=False)
@@ -116,6 +120,7 @@ class AccountingReport(models.TransientModel):
             if isinstance(form.get('financial_budget_id'), (list, tuple))
             else form.get('financial_budget_id') or False,
             cash_basis=bool(form.get('cash_basis')),
+            analytic_account_ids=form.get('analytic_account_ids') or [],
         )
 
     def _prepare_export_data(self, form, report_data):
@@ -219,7 +224,7 @@ class AccountingReport(models.TransientModel):
             'enable_filter', 'label_filter', 'debit_credit',
             'comparison_period_ranges', 'comparison_sort', 'comparison_display',
             'comparison_mode', 'percentage_of_row_key',
-            'financial_budget_id', 'cash_basis',
+            'financial_budget_id', 'cash_basis', 'analytic_account_ids',
         ])[0]
         if self.enable_filter:
             form['comparison_context'] = self._build_comparison_context({'form': form})

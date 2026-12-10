@@ -53,6 +53,8 @@ export class FinancialReport extends Component {
             lines: [],
             journals: [],
             journalIds: false,
+            analyticAccounts: [],
+            analyticAccountIds: [],
             expanded: [],
             hideZero: false,
             draftCount: 0,
@@ -339,7 +341,8 @@ export class FinancialReport extends Component {
                     this.state.debitCredit, null, this.isProfitLoss ? this.state.periodType : false,
                     this.state.comparisonMode, this.state.comparisonDateFrom || false,
                     this.state.comparisonDateTo || false, this.state.comparisonPeriods,
-                    null, this.state.budgetId || false, this.state.cashBasis]
+                    null, this.state.budgetId || false, this.state.cashBasis,
+                    this.state.analyticAccountIds]
             );
             if (this.isProfitLoss && this.state.periodType === "fiscal_year" &&
                     !this.state.dateFrom && !this.state.dateTo) {
@@ -353,6 +356,8 @@ export class FinancialReport extends Component {
                 (data.comparison_context ? [data.comparison_context] : []);
             this.state.expanded = [...data.expanded_report_ids, ...data.expanded_group_keys];
             this.state.journals = data.journals;
+            this.state.analyticAccounts = data.analytic_accounts || [];
+            this.state.analyticAccountIds = data.analytic_account_ids || [];
             if (this.state.journalIds === false) {
                 this.state.journalIds = data.journal_ids;
             }
@@ -523,6 +528,13 @@ export class FinancialReport extends Component {
         return this.loadReport();
     }
 
+    onAnalyticAccountsChange(event) {
+        this.state.analyticAccountIds = Array.from(
+            event.target.selectedOptions, (option) => Number(option.value)
+        );
+        return this.loadReport();
+    }
+
     toggleLine(line) {
         const key = this.expansionKey(line);
         this.state.expanded = this.state.expanded.includes(key)
@@ -625,6 +637,7 @@ export class FinancialReport extends Component {
             default_comparison_mode: this.state.comparisonMode,
             default_percentage_of_row_key: this.state.percentageOfRowKey || false,
             default_financial_budget_id: this.state.budgetId || false,
+            default_analytic_account_ids: this.state.analyticAccountIds,
         };
         return this.action.doAction(action);
     }
@@ -644,6 +657,7 @@ export class FinancialReport extends Component {
                 journal_ids: [[6, 0, this.state.journalIds || []]],
                 target_move: this.state.targetMove,
                 cash_basis: this.state.cashBasis,
+                analytic_account_ids: [[6, 0, this.state.analyticAccountIds || []]],
                 enable_filter: hasPeriodComparison,
                 label_filter: this.comparisonSourceLabel,
                 filter_cmp: hasPeriodComparison ? "filter_date" : "filter_no",

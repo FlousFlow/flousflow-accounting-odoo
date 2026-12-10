@@ -221,7 +221,7 @@ class ReportFinancial(models.AbstractModel):
                         res[report.id][field] += value.get(field)
             elif report.type == 'account_type':
                 # it's the sum the leaf accounts with such an account type
-                accounts = self.env['account.account'].search(
+                accounts = self.env['account.account'].with_context(active_test=False).search(
                     [('account_type', 'in', report.account_type_ids.mapped('type'))])
 
                 res[report.id]['account'] = self._compute_account_balance(accounts)
@@ -359,7 +359,7 @@ class ReportFinancial(models.AbstractModel):
                              comparison_mode='previous_period', comparison_date_from=None,
                              comparison_date_to=None, comparison_periods=1,
                              comparison_period_ranges=None, financial_budget_id=None,
-                             cash_basis=False):
+                             cash_basis=False, analytic_account_ids=None):
         """Return the native financial-report hierarchy for the Odoo web client."""
         if not self.env.user.has_group('account.group_account_readonly'):
             from odoo.exceptions import AccessError
@@ -380,12 +380,21 @@ class ReportFinancial(models.AbstractModel):
         if report == profit_loss and not date_from and not date_to:
             fiscal_dates = company.compute_fiscalyear_dates(fields.Date.context_today(self))
             date_from, date_to = fiscal_dates['date_from'], fiscal_dates['date_to']
-        journals = self.env['account.journal'].search([
+        journals = self.env['account.journal'].with_context(active_test=False).search([
             ('company_id', 'child_of', company.id),
         ])
         if journal_ids is not None and journal_ids is not False:
             requested = {int(journal_id) for journal_id in journal_ids}
             journals = journals.filtered(lambda journal: journal.id in requested)
+        analytic_accounts = self.env['account.analytic.account'].browse([])
+        if analytic_account_ids is not None and analytic_account_ids is not False:
+            requested_analytic_ids = {int(analytic_id) for analytic_id in analytic_account_ids}
+            analytic_accounts = self.env['account.analytic.account'].search([
+                ('id', 'in', list(requested_analytic_ids)),
+                '|', ('company_id', '=', False), ('company_id', 'child_of', company.id),
+            ])
+            if set(analytic_accounts.ids) != requested_analytic_ids:
+                raise UserError(_('One or more selected analytic accounts are unavailable for this company.'))
         context = {
             'date_from': date_from or False,
             'date_to': date_to or False,
@@ -394,6 +403,7 @@ class ReportFinancial(models.AbstractModel):
             'company_id': company.id,
             'journal_ids': journals.ids,
             'tax_exigible': bool(cash_basis),
+            'analytic_account_ids': analytic_accounts,
         }
         data = {
             'account_report_id': (report.id, report.display_name),
@@ -497,7 +507,7 @@ class ReportFinancial(models.AbstractModel):
             ])
 
         def account_ids_for_types(types):
-            return self.env['account.account'].search(account_domain_for_types(types)).ids
+            return self.env['account.account'].with_context(active_test=False).search(account_domain_for_types(types)).ids
 
         def accounts_for_report_node(node, seen=None):
             seen = set(seen or ())
@@ -505,12 +515,12 @@ class ReportFinancial(models.AbstractModel):
                 return set()
             seen.add(node.id)
             if node.type == 'accounts':
-                return set(self.env['account.account'].search([
+                return set(self.env['account.account'].with_context(active_test=False).search([
                     ('id', 'in', node.account_ids.ids),
                     ('company_ids', 'child_of', company.id),
                 ]).ids)
             if node.type == 'account_type':
-                return set(self.env['account.account'].search([
+                return set(self.env['account.account'].with_context(active_test=False).search([
                     ('account_type', 'in', node.account_type_ids.mapped('type')),
                     ('company_ids', 'child_of', company.id),
                 ]).ids)
@@ -579,13 +589,12 @@ class ReportFinancial(models.AbstractModel):
                 'earnings-total-': 'PYE.balance + CYE.balance',
                 'equity-total-': 'EQU.balance + EAR.balance + OCI.balance',
                 'liabilities-equity-total-': 'L.balance + EQ.balance',
-                'pnl-gross-profit-': 'REV.balance - COS.balance',
-                'pnl-operating-income-': 'REV.balance - COS.balance - EXP.balance',
-                'pnl-net-income-': 'REV.balance + OIN.balance - COS.balance - EXP.balance - OEXP.balance',
+                'pnl-income-total-': 'OPINC.balance',
+                'pnl-gross-profit-': 'OPINC.balance - COS.balance',
+                'pnl-expenses-total-': 'EXP.balance',
+                'pnl-net-profit-': 'OPINC.balance - COS.balance - EXP.balance',
             }
-            domain_formulas = {
-                'pnl-other-expenses-': "[('account_id.account_type', 'in', ('expense_depreciation', 'expense_other'))]",
-            }
+            domain_formulas = {}
             formula = next((value for prefix, value in aggregate_formulas.items()
                             if row_key.startswith(prefix)), None)
             if not formula and line.get('report_id') in report_formula_by_id:
@@ -607,9 +616,7 @@ class ReportFinancial(models.AbstractModel):
                 formula = account_type_domains[line['account_type']]
             engine = 'Aggregate Other Formulas' if formula and row_type in {'report', 'group', 'total'} else 'Odoo Domain'
             subformula = None
-            if row_key.startswith('pnl-other-expenses-'):
-                subformula = 'sum'
-            elif not formula:
+            if not formula:
                 account_type = line.get('account_type')
                 if account_type:
                     formula = "[('account_id.account_type', '=', '%s')]" % account_type
@@ -634,7 +641,7 @@ class ReportFinancial(models.AbstractModel):
             return line
 
         def account_lines_for_types(types, context):
-            accounts = self.env['account.account'].search([
+            accounts = self.env['account.account'].with_context(active_test=False).search([
                 ('account_type', 'in', list(types)),
                 ('company_ids', 'child_of', company.id),
             ])
@@ -665,25 +672,21 @@ class ReportFinancial(models.AbstractModel):
             return sum(row['balance'] for row in top_lines), detail_lines
 
         def profit_and_loss_summary_lines():
-            """Build the same flat summary rows shown by Enterprise's P&L."""
-            category_specs = [
-                (_('Revenue'), 'revenue', {'income'}, -1, 'income'),
-                (_('Cost of Revenue'), 'cost-of-revenue', {'expense_direct_cost'}, 1,
-                 'expense_direct_cost'),
-                (_('Operating Expenses'), 'operating-expenses', {'expense'}, 1, 'expense'),
-                (_('Other Income'), 'other-income', {'income_other'}, -1, 'income_other'),
-                (_('Other Expenses'), 'other-expenses', {'expense_depreciation', 'expense_other'}, 1, False),
-                (_('Distributions and Withdrawals'), 'distributions-withdrawals',
-                 {'equity_unaffected'}, 1, 'equity_unaffected'),
-            ]
-            categories = {}
+            """Mirror the Odoo Enterprise Profit and Loss line tree and formulas."""
+            language_code = get_lang(self.env).code or ''
+
+            def line_label(english, arabic):
+                return arabic if language_code.startswith('ar') else _(english)
+
             report_key = report.id
-            for name, key, account_types, sign, account_type in category_specs:
-                balances = account_lines_for_types(account_types, context)
-                accounts = []
+
+            def category_line(name, key, account_type, sign, level):
+                balances = account_lines_for_types({account_type}, context)
+                account_lines = []
                 for account_id, values in balances.items():
                     account = self.env['account.account'].browse(account_id)
-                    account_values = {
+                    account_lines.append({
+                        'name': ' '.join(part for part in (account.code, account.name) if part),
                         'account_id': account_id,
                         'account_type': account.account_type,
                         'debit': values.get('debit', 0.0),
@@ -691,65 +694,86 @@ class ReportFinancial(models.AbstractModel):
                         'balance': sign * values.get('balance', 0.0),
                         'balance_cmp': sign * values.get('balance_cmp', 0.0),
                         'balance_cmp_list': [sign * amount for amount in values.get('balance_cmp_list', [])],
-                    }
-                    accounts.append(account_values)
-                row_key = f'pnl-{key}-{report_key}'
-                row = amount_row(
-                    name, 'category', row_key, 0, accounts,
-                    extra_account_ids=account_ids_for_types(account_types),
-                )
-                if account_type:
-                    row['account_type'] = account_type
-                categories[key] = row
-
-            def formula_total(name, key, input_keys, calculate):
-                row = amount_row(
-                    name, 'total', f'pnl-{key}-{report_key}', 0,
-                    [categories[input_key] for input_key in input_keys],
-                )
-                row['balance'] = calculate({input_key: categories[input_key]['balance']
-                                            for input_key in input_keys})
-                comparisons = len(data.get('comparison_contexts', []))
-                row['balance_cmp_list'] = [
-                    calculate({
-                        input_key: (
-                            categories[input_key].get('balance_cmp_list', [])[index]
-                            if index < len(categories[input_key].get('balance_cmp_list', []))
-                            else categories[input_key].get('balance_cmp', 0.0)
-                        )
-                        for input_key in input_keys
                     })
-                    for index in range(comparisons)
-                ]
+                row = amount_row(
+                    name, 'group', f'pnl-{key}-{report_key}', level, account_lines,
+                    extra_account_ids=account_ids_for_types({account_type}),
+                )
+                row['account_type'] = account_type
+                details = [{
+                    **account_line,
+                    'row_key': f"account-pnl-{key}-{account_line['account_id']}",
+                    'level': level + 1,
+                } for account_line in account_lines]
+                return row, details
+
+            revenue, revenue_details = category_line(
+                line_label('Operating Income', 'الدخل التشغيلي'),
+                'revenue', 'income', -1, 2,
+            )
+            cost, cost_details = category_line(
+                line_label('Cost of Revenue', 'تكاليف الإيرادات'),
+                'cost-of-revenue-accounts', 'expense_direct_cost', 1, 2,
+            )
+            expenses, expense_details = category_line(
+                line_label('Expenses', 'النفقات'), 'expenses-accounts', 'expense', 1, 1,
+            )
+
+            def formula_row(name, key, level, inputs, calculate):
+                row = amount_row(
+                    name, 'report', f'pnl-{key}-{report_key}', level, list(inputs.values()),
+                )
+                row['balance'] = calculate({
+                    input_key: input_line.get('balance', 0.0)
+                    for input_key, input_line in inputs.items()
+                })
+                comparison_count = len(data.get('comparison_contexts', []))
+                row['balance_cmp_list'] = []
+                for comparison_index in range(comparison_count):
+                    row['balance_cmp_list'].append(calculate({
+                        input_key: (
+                            input_line.get('balance_cmp_list', [])[comparison_index]
+                            if comparison_index < len(input_line.get('balance_cmp_list', []))
+                            else input_line.get('balance_cmp', 0.0)
+                        )
+                        for input_key, input_line in inputs.items()
+                    }))
                 if row['balance_cmp_list']:
                     row['balance_cmp'] = row['balance_cmp_list'][0]
                 return row
 
-            revenue_minus_cost = lambda values: values['revenue'] - values['cost-of-revenue']
-            gross_profit = formula_total(
-                _('Gross Profit'), 'gross-profit', ('revenue', 'cost-of-revenue'), revenue_minus_cost,
+            gross_profit = formula_row(
+                line_label('Gross Profit', 'إجمالي الربح'),
+                'gross-profit', 1, {'revenue': revenue, 'cost': cost},
+                lambda values: values['revenue'] - values['cost'],
             )
-            operating_income = formula_total(
-                _('Operating Income (or Loss)'), 'operating-income',
-                ('revenue', 'cost-of-revenue', 'operating-expenses'),
-                lambda values: values['revenue'] - values['cost-of-revenue'] - values['operating-expenses'],
+            income_total = formula_row(
+                line_label('Income', 'الدخل'),
+                'income-total', 0, {'revenue': revenue},
+                lambda values: values['revenue'],
             )
-            net_income = formula_total(
-                _('Net Income'), 'net-income',
-                ('revenue', 'other-income', 'cost-of-revenue', 'operating-expenses', 'other-expenses'),
-                lambda values: values['revenue'] + values['other-income'] - values['cost-of-revenue']
-                - values['operating-expenses'] - values['other-expenses'],
+            expenses_total = formula_row(
+                line_label('Expenses', 'النفقات'),
+                'expenses-total', 0, {'expenses': expenses},
+                lambda values: values['expenses'],
+            )
+            net_profit = formula_row(
+                line_label('Net Profit', 'صافي الربح'),
+                'net-profit', 0,
+                {'revenue': revenue, 'cost': cost, 'expenses': expenses},
+                lambda values: values['revenue'] - values['cost'] - values['expenses'],
             )
             return [
-                categories['revenue'],
-                categories['cost-of-revenue'],
+                net_profit,
+                income_total,
                 gross_profit,
-                categories['operating-expenses'],
-                operating_income,
-                categories['other-income'],
-                categories['other-expenses'],
-                net_income,
-                categories['distributions-withdrawals'],
+                revenue,
+                *revenue_details,
+                cost,
+                *cost_details,
+                expenses_total,
+                expenses,
+                *expense_details,
             ]
 
         all_lines = [] if report == profit_loss else self.get_account_lines(data)
@@ -926,13 +950,31 @@ class ReportFinancial(models.AbstractModel):
                     'income', 'income_other', 'expense', 'expense_other',
                     'expense_depreciation', 'expense_direct_cost',
                 }
+                current_report_types = set()
+                def collect_report_types(node, seen=None):
+                    seen = set(seen or ())
+                    if not node or node.id in seen:
+                        return set()
+                    seen.add(node.id)
+                    if node.type == 'account_type':
+                        return set(node.account_type_ids.mapped('type'))
+                    if node.type == 'accounts':
+                        return set(node.account_ids.mapped('account_type'))
+                    if node.type == 'account_report':
+                        return collect_report_types(node.account_report_id, seen)
+                    return set().union(*(collect_report_types(child, seen)
+                                         for child in node.children_ids)) if node.children_ids else set()
+                current_report_types = collect_report_types(
+                    self.env.ref('flousflow_accounting.apr__account_financial_report_profitandloss0')
+                )
+                unreported_profit_loss_types = profit_loss_types - current_report_types
                 current_earning_line = {
                     'name': _('Current Year Unallocated Earnings'), 'type': 'category',
                     'row_key': f"current-year-earnings-{section.id}",
                     'level': line['level'] + 2, 'debit': sum(row.get('debit', 0.0) for row in current_pnl_accounts),
                     'credit': sum(row.get('credit', 0.0) for row in current_pnl_accounts),
                     'balance': current_earnings,
-                    'account_ids': account_ids_for_types(profit_loss_types),
+                    'account_ids': account_ids_for_types(profit_loss_types - unreported_profit_loss_types),
                     'detail_date_from': fiscalyear_start.isoformat(),
                     'detail_date_to': date_to,
                 }
@@ -940,6 +982,9 @@ class ReportFinancial(models.AbstractModel):
 
                 prior_earnings = 0.0
                 prior_accounts = []
+                prior_account_ids = set()
+                unreported_account_ids = set()
+                unaffected_account_ids = set()
                 prior_end = fields.Date.to_date(fiscalyear_start) - relativedelta(days=1)
                 if prior_end:
                     prior_context = dict(context, date_from=False, date_to=prior_end.isoformat(),
@@ -947,6 +992,20 @@ class ReportFinancial(models.AbstractModel):
                     prior_result, prior_pnl_accounts = profit_and_loss_lines(prior_context)
                     prior_earnings += prior_result
                     prior_accounts.extend(prior_pnl_accounts)
+                    prior_account_ids.update(row['account_id'] for row in prior_pnl_accounts
+                                             if row.get('account_id'))
+                if unreported_profit_loss_types:
+                    unreported = account_lines_for_types(unreported_profit_loss_types, context)
+                    for account_id, value in unreported.items():
+                        account = self.env['account.account'].browse(account_id)
+                        sign = -1 if account.account_type in {'income', 'income_other'} else 1
+                        prior_earnings += sign * value['balance']
+                        unreported_account_ids.add(account_id)
+                        prior_accounts.append({
+                            'account_id': account_id, 'account_type': account.account_type,
+                            'debit': value['debit'], 'credit': value['credit'],
+                            'balance': sign * value['balance'],
+                        })
                 unaffected = account_lines_for_types({'equity_unaffected'}, context)
                 for account_id, value in unaffected.items():
                     account = self.env['account.account'].browse(account_id)
@@ -955,6 +1014,7 @@ class ReportFinancial(models.AbstractModel):
                         'credit': value['credit'], 'balance': -value['balance'],
                     })
                     prior_earnings += -value['balance']
+                    unaffected_account_ids.add(account_id)
                 prior_row = {
                     'name': _('Previous Years Earnings'), 'type': 'category',
                     'row_key': f"previous-years-earnings-{section.id}",
@@ -962,10 +1022,23 @@ class ReportFinancial(models.AbstractModel):
                     'debit': sum(row.get('debit', 0.0) for row in prior_accounts),
                     'credit': sum(row.get('credit', 0.0) for row in prior_accounts),
                     'balance': prior_earnings,
-                    'account_ids': account_ids_for_types(profit_loss_types | {'equity_unaffected'}),
+                    'account_ids': sorted({row['account_id'] for row in prior_accounts
+                                           if row.get('account_id')}),
                     'detail_date_from': False,
                     'detail_date_to': prior_end.isoformat(),
                 }
+                detail_domains = []
+                if prior_account_ids and prior_end:
+                    detail_domains.append([('account_id', 'in', sorted(prior_account_ids)),
+                                           ('date', '<=', prior_end.isoformat())])
+                if unreported_account_ids:
+                    detail_domains.append([('account_id', 'in', sorted(unreported_account_ids)),
+                                           ('date', '<=', date_to)])
+                if unaffected_account_ids:
+                    detail_domains.append([('account_id', 'in', sorted(unaffected_account_ids)),
+                                           ('date', '<=', date_to)])
+                if detail_domains:
+                    prior_row['detail_domain'] = list(Domain.OR(detail_domains))
                 lines.append(prior_row)
                 earnings_total = amount_row(_('Total Earnings'), 'total',
                                             f"earnings-total-{section.id}", line['level'] + 1,
@@ -1062,7 +1135,11 @@ class ReportFinancial(models.AbstractModel):
         return {
             'name': report.display_name,
             'lines': [add_formula_info(line) for line in lines],
-            'expanded_report_ids': [line['report_id'] for line in lines if line.get('type') == 'report'],
+            'expanded_report_ids': [
+                line.get('row_key') or line.get('report_id')
+                for line in lines
+                if line.get('type') == 'report' and (line.get('row_key') or line.get('report_id'))
+            ],
             'expanded_group_keys': expanded_group_keys,
             'date_from': date_from or False,
             'date_to': date_to,
@@ -1072,9 +1149,15 @@ class ReportFinancial(models.AbstractModel):
             'draft_count': self.env['account.move'].search_count(drafts_domain),
             'journal_ids': journals.ids,
             'journals': [{'id': journal.id, 'name': journal.display_name} for journal in journals],
-            'comparison_context': data.get('comparison_context') or False,
-            'comparison_contexts': data.get('comparison_contexts', []),
+            'comparison_context': dict(data['comparison_context'], analytic_account_ids=analytic_accounts.ids)
+                                  if data.get('comparison_context') else False,
+            'comparison_contexts': [dict(item, analytic_account_ids=analytic_accounts.ids)
+                                    for item in data.get('comparison_contexts', [])],
             'cash_basis': bool(cash_basis),
+            'analytic_accounts': self.env['account.analytic.account'].search([
+                '|', ('company_id', '=', False), ('company_id', 'child_of', company.id),
+            ]).read(['name', 'plan_id']),
+            'analytic_account_ids': analytic_accounts.ids,
             'cash_basis_domain': list(self.env['account.move.line']._get_tax_exigible_domain())
                                  if cash_basis else [],
             'financial_budget': {'id': financial_budget.id, 'name': financial_budget.name}

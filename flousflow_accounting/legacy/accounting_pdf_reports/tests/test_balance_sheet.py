@@ -400,7 +400,7 @@ class TestBalanceSheet(AccountTestInvoicingCommon):
                 child.id, False, '2025-12-31', 'posted', [], False, False,
             )
 
-    def test_profit_and_loss_revenue_formula_metadata_uses_negative_sum(self):
+    def test_profit_and_loss_lines_match_enterprise_tree_and_formulas(self):
         invoice = self.init_invoice('out_invoice', amounts=[420.0], invoice_date='2025-06-10',
                                     taxes=[], post=True)
         report = self.env.ref('flousflow_accounting.apr__account_financial_report_profitandloss0')
@@ -410,42 +410,35 @@ class TestBalanceSheet(AccountTestInvoicingCommon):
             False, False,
         )
         lines = result['lines']
-        by_name = {line['name']: line for line in lines}
+        summary = [line for line in lines if line['level'] <= 2]
         self.assertEqual(
-            [line['name'] for line in lines],
+            [line['name'] for line in summary],
             [
-                'Revenue', 'Cost of Revenue', 'Gross Profit', 'Operating Expenses',
-                'Operating Income (or Loss)', 'Other Income', 'Other Expenses',
-                'Net Income', 'Distributions and Withdrawals',
+                'Net Profit', 'Income', 'Gross Profit', 'Operating Income',
+                'Cost of Revenue', 'Expenses', 'Expenses',
             ],
         )
-        self.assertFalse(any(line.get('type') == 'report' for line in lines))
-        revenue = by_name['Revenue']
-        self.assertEqual(revenue['type'], 'category')
+        by_name_and_level = {(line['name'], line['level']): line for line in summary}
+        revenue = next(line for line in lines if line.get('row_key') == f'pnl-revenue-{report.id}')
+        self.assertEqual(revenue['type'], 'group')
         self.assertIn(invoice.invoice_line_ids.account_id.id, revenue['account_ids'])
         self.assertAlmostEqual(revenue['balance'], 420.0)
-        self.assertAlmostEqual(by_name['Gross Profit']['balance'], 420.0)
-        self.assertAlmostEqual(by_name['Operating Income (or Loss)']['balance'], 420.0)
-        self.assertAlmostEqual(by_name['Net Income']['balance'], 420.0)
+        self.assertAlmostEqual(by_name_and_level[('Income', 0)]['balance'], 420.0)
+        self.assertAlmostEqual(by_name_and_level[('Gross Profit', 1)]['balance'], 420.0)
+        self.assertAlmostEqual(by_name_and_level[('Net Profit', 0)]['balance'], 420.0)
         self.assertEqual(revenue['formula_info']['engine'], 'Odoo Domain')
         self.assertEqual(revenue['formula_info']['label'], 'balance')
         self.assertEqual(revenue['formula_info']['formula'], "[('account_id.account_type', '=', 'income')]")
         self.assertEqual(revenue['formula_info']['subformula'], '-sum')
-        self.assertEqual(by_name['Gross Profit']['formula_info']['engine'], 'Aggregate Other Formulas')
-        self.assertEqual(by_name['Gross Profit']['formula_info']['formula'], 'REV.balance - COS.balance')
-        self.assertEqual(
-            by_name['Operating Income (or Loss)']['formula_info']['formula'],
-            'REV.balance - COS.balance - EXP.balance',
-        )
-        self.assertEqual(
-            by_name['Other Expenses']['formula_info']['formula'],
-            "[('account_id.account_type', 'in', ('expense_depreciation', 'expense_other'))]",
-        )
-        self.assertEqual(by_name['Other Expenses']['formula_info']['subformula'], 'sum')
-        self.assertEqual(
-            by_name['Net Income']['formula_info']['formula'],
-            'REV.balance + OIN.balance - COS.balance - EXP.balance - OEXP.balance',
-        )
+        self.assertEqual(by_name_and_level[('Gross Profit', 1)]['formula_info']['engine'],
+                         'Aggregate Other Formulas')
+        self.assertEqual(by_name_and_level[('Gross Profit', 1)]['formula_info']['formula'],
+                         'OPINC.balance - COS.balance')
+        self.assertEqual(by_name_and_level[('Net Profit', 0)]['formula_info']['formula'],
+                         'OPINC.balance - COS.balance - EXP.balance')
+        self.assertFalse(any(line['name'] in {
+            'Other Income', 'Other Expenses', 'Distributions and Withdrawals',
+        } for line in lines))
 
     def test_profit_and_loss_summary_uses_enterprise_category_formulas(self):
         direct_cost = self.env['account.account'].create({
@@ -487,20 +480,26 @@ class TestBalanceSheet(AccountTestInvoicingCommon):
             self.env['account.journal'].search([('company_id', '=', self.env.company.id)]).ids,
             False, False,
         )
-        lines = {line['name']: line for line in result['lines']}
+        lines = result['lines']
+        summary = {(line['name'], line['level']): line for line in lines if line['level'] <= 2}
         expected = {
-            'Revenue': 420.0,
-            'Cost of Revenue': 100.0,
-            'Gross Profit': 320.0,
-            'Operating Expenses': 50.0,
-            'Operating Income (or Loss)': 270.0,
-            'Other Income': 25.0,
-            'Other Expenses': 15.0,
-            'Net Income': 280.0,
+            ('Operating Income', 2): 420.0,
+            ('Cost of Revenue', 2): 100.0,
+            ('Gross Profit', 1): 320.0,
+            ('Income', 0): 420.0,
+            ('Expenses', 0): 50.0,
+            ('Expenses', 1): 50.0,
+            ('Net Profit', 0): 270.0,
         }
-        for name, amount in expected.items():
-            with self.subTest(name=name):
-                self.assertAlmostEqual(lines[name]['balance'], amount)
+        for key, amount in expected.items():
+            with self.subTest(line=key):
+                self.assertAlmostEqual(summary[key]['balance'], amount)
+        report_account_ids = {
+            account_id for line in lines for account_id in line.get('account_ids', [])
+        }
+        self.assertNotIn(other_income.id, report_account_ids)
+        self.assertNotIn(depreciation.id, report_account_ids)
+        self.assertNotIn(other_expense.id, report_account_ids)
 
     def test_the_sections_keep_their_order(self):
         """ The sections without a sequence print in the order they were created (Assets before the
