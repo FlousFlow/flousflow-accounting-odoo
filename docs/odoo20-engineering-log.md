@@ -246,3 +246,9 @@
 - Added optional sibling addon `ff_credit_note_type` to distinguish price discounts from product returns on customer and vendor credit notes. It adds an Arabic field on the draft credit note, list columns, search filters, and group-by. Credit notes generated from validated stock returns are classified automatically.
 - Paired `stock_auto_billing` 20.0.6.0.4 so direct customer credit notes classified as discounts do not invoke automatic stock returns; the original behavior remains when the classification addon is absent.
 - Deployed on Health Jewel: both modules installed; credit note form and search filters verified in the browser; `/web/login` returned HTTP 200. Automated tests were not run. Database/filestore backup and rollback source paths are recorded in the local addon engineering log.
+# 2026-12-10 — Partner ledger opening balance
+
+- When a date range has a start date, the interactive, PDF, and XLSX partner ledgers now show the net balance before that date as an `Opening Balance` row ahead of current-period activity.
+- Current-period debit and credit totals remain limited to the selected range; the running and closing balances include the opening amount. Partners with only pre-period activity remain visible in the PDF and interactive report.
+- Bumped `flousflow_accounting` to `20.0.1.0.106`.
+- Validation: Python compilation, XML parsing, and `git diff --check`; Odoo tests and production upgrade are pending.

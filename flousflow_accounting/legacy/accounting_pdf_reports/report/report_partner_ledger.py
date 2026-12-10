@@ -1,5 +1,6 @@
 import time
-from odoo import api, models, _
+from datetime import timedelta
+from odoo import api, fields, models, _
 from odoo.exceptions import AccessError, UserError, ValidationError
 
 
@@ -79,7 +80,20 @@ class ReportPartnerLedger(models.AbstractModel):
             totals = partner_totals.setdefault(partner.id, {'debit': 0.0, 'credit': 0.0})
             totals['debit'] += debit or 0.0
             totals['credit'] += credit or 0.0
-        partners = self.env['res.partner'].browse(list(partner_totals)).sorted(
+        opening_totals = {}
+        if date_from:
+            opening_domain = [term for term in domain if term[0] != 'date']
+            opening_domain.append(('date', '<', date_from))
+            opening_grouped = MoveLine._read_group(
+                opening_domain, groupby=['partner_id'], aggregates=['debit:sum', 'credit:sum']
+            )
+            for partner_record, debit, credit in opening_grouped:
+                partner = partner_record.commercial_partner_id
+                opening_totals[partner.id] = opening_totals.get(partner.id, 0.0) + (debit or 0.0) - (credit or 0.0)
+        partner_ids_to_show = set(partner_totals) | set(opening_totals)
+        if partner_ids:
+            partner_ids_to_show.update(found.mapped('commercial_partner_id').ids)
+        partners = self.env['res.partner'].browse(list(partner_ids_to_show)).sorted(
             lambda partner: (partner.name or '').casefold()
         )
         draft_count = 0
@@ -95,9 +109,12 @@ class ReportPartnerLedger(models.AbstractModel):
             'partners': [{
                 'id': partner.id,
                 'name': partner.display_name,
-                'debit': partner_totals[partner.id]['debit'],
-                'credit': partner_totals[partner.id]['credit'],
-                'balance': partner_totals[partner.id]['debit'] - partner_totals[partner.id]['credit'],
+                'debit': partner_totals.get(partner.id, {}).get('debit', 0.0),
+                'credit': partner_totals.get(partner.id, {}).get('credit', 0.0),
+                'opening_balance': opening_totals.get(partner.id, 0.0),
+                'balance': opening_totals.get(partner.id, 0.0)
+                    + partner_totals.get(partner.id, {}).get('debit', 0.0)
+                    - partner_totals.get(partner.id, {}).get('credit', 0.0),
                 'lines': [],
             } for partner in partners],
             'date_from': date_from, 'date_to': date_to,
@@ -173,8 +190,17 @@ class ReportPartnerLedger(models.AbstractModel):
             ('display_type', 'not in', ('line_section', 'line_note')),
         ]
         lines = self.env['account.move.line'].search(domain, order='date, move_id, id')
-        running = 0.0
+        partner_row = next((item for item in data['partners'] if item['id'] == partner.id), {})
+        opening_balance = partner_row.get('opening_balance', 0.0)
+        running = opening_balance
         result = []
+        if not self.env.company.currency_id.is_zero(opening_balance):
+            result.append({
+                'id': f'opening-{partner.id}', 'move_id': False, 'is_opening_balance': True,
+                'date': False, 'due_date': False, 'journal': '', 'account': '', 'matching': '',
+                'label': _('Opening Balance'), 'debit': False, 'credit': False,
+                'balance': opening_balance, 'amount_currency': 0.0, 'currency_id': False,
+            })
         for line in lines:
             running += line.debit - line.credit
             result.append({
@@ -219,6 +245,18 @@ class ReportPartnerLedger(models.AbstractModel):
                 ORDER BY "account_move_line".date, "account_move_line".move_id, "account_move_line".id""")
         self.env.cr.execute(query, tuple(params))
         progress = dict.fromkeys(partner_ids, 0.0)
+        opening_balances = data.get('computed', {}).get('opening_balances', {})
+        for partner_id in partner_ids:
+            opening_balance = opening_balances.get(partner_id, 0.0)
+            progress[partner_id] = opening_balance
+            if not self.env.company.currency_id.is_zero(opening_balance):
+                full_account[partner_id].append({
+                    'date': False, 'code': '', 'a_name': '', 'ref': '', 'move_name': '',
+                    'name': '', 'debit': False, 'credit': False, 'amount_currency': 0.0,
+                    'currency_id': False, 'currency_code': False,
+                    'displayed_name': _('Opening Balance'), 'progress': opening_balance,
+                    'is_opening_balance': True,
+                })
         for r in self.env.cr.dictfetchall():
             partner_id = r.pop('partner_id')
             # move name, reference and label often repeat each other - the label
@@ -238,10 +276,66 @@ class ReportPartnerLedger(models.AbstractModel):
             full_account[partner_id].append(r)
         return full_account
 
+    def _opening_balances(self, query_context, partner_ids, move_state, account_ids,
+                          date_from, reconciled=True):
+        """Return partner balances before the selected report period."""
+        if not date_from or not partner_ids or not account_ids:
+            return {}
+        opening_context = dict(query_context or {})
+        for key in ('date_from', 'date_to', 'strict_range', 'initial_bal'):
+            opening_context.pop(key, None)
+        opening_context['date_to'] = fields.Date.to_string(
+            fields.Date.to_date(date_from) - timedelta(days=1)
+        )
+        query_get_data = self.env['account.move.line'].with_context(opening_context)._query_get()
+        reconcile_clause = '' if reconciled else ' AND "account_move_line".full_reconcile_id IS NULL '
+        params = [tuple(partner_ids), tuple(move_state), tuple(account_ids)] + query_get_data[2]
+        query = """
+            SELECT "account_move_line".partner_id,
+                   COALESCE(sum("account_move_line".debit - "account_move_line".credit), 0)
+            FROM """ + query_get_data[0] + """, account_move AS m
+            WHERE "account_move_line".partner_id IN %s
+                AND m.id = "account_move_line".move_id
+                AND m.state IN %s
+                AND "account_move_line".account_id IN %s
+                AND """ + query_get_data[1] + reconcile_clause + """
+            GROUP BY "account_move_line".partner_id
+        """
+        self.env.cr.execute(query, tuple(params))
+        return {partner_id: balance for partner_id, balance in self.env.cr.fetchall()}
+
+    def _prior_partner_ids(self, query_context, move_state, account_ids, date_from,
+                           reconciled=True):
+        """Find partners with eligible activity before the selected period."""
+        if not date_from or not account_ids:
+            return []
+        opening_context = dict(query_context or {})
+        for key in ('date_from', 'date_to', 'strict_range', 'initial_bal'):
+            opening_context.pop(key, None)
+        opening_context['date_to'] = fields.Date.to_string(
+            fields.Date.to_date(date_from) - timedelta(days=1)
+        )
+        query_get_data = self.env['account.move.line'].with_context(opening_context)._query_get()
+        reconcile_clause = '' if reconciled else ' AND "account_move_line".full_reconcile_id IS NULL '
+        params = [tuple(move_state), tuple(account_ids)] + query_get_data[2]
+        query = """
+            SELECT DISTINCT "account_move_line".partner_id
+            FROM """ + query_get_data[0] + """, account_move AS m
+            WHERE "account_move_line".partner_id IS NOT NULL
+                AND m.id = "account_move_line".move_id
+                AND m.state IN %s
+                AND "account_move_line".account_id IN %s
+                AND """ + query_get_data[1] + reconcile_clause
+        self.env.cr.execute(query, tuple(params))
+        return [partner_id for (partner_id,) in self.env.cr.fetchall()]
+
     def _sum_partner(self, data, partner, field):
         if field not in SUMMED_FIELDS:
             return
-        return self._sum_by_partner(data, partner.ids)[partner.id][field]
+        amount = self._sum_by_partner(data, partner.ids)[partner.id][field]
+        if field == 'debit - credit':
+            amount += data.get('computed', {}).get('opening_balances', {}).get(partner.id, 0.0)
+        return amount
 
     def _confirmation_closing_balance(self, data, partner):
         """Return the partner's cumulative selected-account balance through date_to."""
@@ -343,6 +437,16 @@ class ReportPartnerLedger(models.AbstractModel):
         else:
             partner_ids = [res['partner_id'] for res in
                            self.env.cr.dictfetchall()]
+            partner_ids = list(dict.fromkeys(partner_ids + self._prior_partner_ids(
+                data['form'].get('used_context', {}), data['computed']['move_state'],
+                data['computed']['account_ids'], data['form'].get('date_from'),
+                data['form'].get('reconciled', True),
+            )))
+        data['computed']['opening_balances'] = self._opening_balances(
+            data['form'].get('used_context', {}), partner_ids,
+            data['computed']['move_state'], data['computed']['account_ids'],
+            data['form'].get('date_from'), data['form'].get('reconciled', True),
+        )
         partners = obj_partner.browse(partner_ids)
         partners = sorted(partners, key=lambda x: (x.ref or '', x.name or ''))
 
@@ -367,7 +471,10 @@ class ReportPartnerLedger(models.AbstractModel):
                 return
             if partner.id not in sums:
                 return self._sum_partner(data, partner, field)
-            return sums[partner.id][field]
+            amount = sums[partner.id][field]
+            if field == 'debit - credit':
+                amount += data['computed']['opening_balances'].get(partner.id, 0.0)
+            return amount
 
         res_company = self.env.company
         def confirmation_amount_words(partner):

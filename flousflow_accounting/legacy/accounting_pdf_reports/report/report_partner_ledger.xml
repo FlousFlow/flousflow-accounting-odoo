@@ -183,6 +183,15 @@
                                 </tr>
                                 <t t-set="rows" t-value="lines(data, o)"/>
                                 <tr t-foreach="rows" t-as="line">
+                                    <t t-if="line.get('is_opening_balance')">
+                                        <td colspan="4"><strong t-out="line['displayed_name']"/></td>
+                                        <td class="text-end text-nowrap"/>
+                                        <td class="text-end text-nowrap"/>
+                                        <td class="text-end text-nowrap" t-out="line['progress']"
+                                            t-options="{'widget': 'monetary', 'display_currency': res_company.currency_id}"/>
+                                        <td t-if="data['form']['amount_currency']"/>
+                                    </t>
+                                    <t t-else="">
                                     <td>
                                         <span class="o_om_date" t-out="line['date']"/>
                                     </td>
@@ -214,6 +223,7 @@
                                                   t-options="{'widget': 'monetary', 'display_currency': line['currency_id']}"/>
                                         </t>
                                     </td>
+                                    </t>
                                 </tr>
                             </tbody>
                         </t>

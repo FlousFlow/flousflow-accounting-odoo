@@ -64,7 +64,7 @@ def build_partner_ledger_xlsx(report, partner_rows, move_lines, company_currency
     sheet.write_string(3, 0, f"Currency: {company_currency.name} | Scale: {scale}", metadata_format)
 
     headers = [
-        "Journal", "Account", "Date", "Due Date", "Matching",
+        "Journal", "Account", "Date", "Due Date", "Description", "Matching",
         f"Debit ({company_currency.name})", f"Credit ({company_currency.name})",
         "Amount Currency", f"Balance ({company_currency.name})",
     ]
@@ -73,7 +73,8 @@ def build_partner_ledger_xlsx(report, partner_rows, move_lines, company_currency
 
     selected_partner_ids = [partner["id"] for partner in partner_rows]
     by_partner = {partner_id: [] for partner_id in selected_partner_ids}
-    running_balance = dict.fromkeys(selected_partner_ids, 0.0)
+    opening_by_partner = {partner["id"]: partner.get("opening_balance", 0.0) for partner in partner_rows}
+    running_balance = dict(opening_by_partner)
     for line in move_lines:
         partner_id = line.partner_id.commercial_partner_id.id
         running_balance[partner_id] += line.debit - line.credit
@@ -93,15 +94,28 @@ def build_partner_ledger_xlsx(report, partner_rows, move_lines, company_currency
     row = 6
     totals = {"debit": 0.0, "credit": 0.0, "balance": 0.0}
     for partner in partner_rows:
-        sheet.merge_range(row, 0, row, 4, partner["name"], partner_format)
-        sheet.write_number(row, 5, partner["debit"] / divisor, partner_amount_format)
-        sheet.write_number(row, 6, partner["credit"] / divisor, partner_amount_format)
-        sheet.write_blank(row, 7, None, partner_format)
-        sheet.write_number(row, 8, partner["balance"] / divisor, partner_amount_format)
+        sheet.merge_range(row, 0, row, 5, partner["name"], partner_format)
+        sheet.write_number(row, 6, partner["debit"] / divisor, partner_amount_format)
+        sheet.write_number(row, 7, partner["credit"] / divisor, partner_amount_format)
+        sheet.write_blank(row, 8, None, partner_format)
+        sheet.write_number(row, 9, partner["balance"] / divisor, partner_amount_format)
         totals["debit"] += partner["debit"]
         totals["credit"] += partner["credit"]
         totals["balance"] += partner["balance"]
         row += 1
+        opening_balance = opening_by_partner[partner["id"]]
+        if not company_currency.is_zero(opening_balance):
+            sheet.write_blank(row, 0, None)
+            sheet.write_blank(row, 1, None)
+            sheet.write_blank(row, 2, None)
+            sheet.write_blank(row, 3, None)
+            sheet.write_string(row, 4, "Opening Balance")
+            sheet.write_blank(row, 5, None)
+            sheet.write_blank(row, 6, None, amount_format)
+            sheet.write_blank(row, 7, None, amount_format)
+            sheet.write_blank(row, 8, None)
+            sheet.write_number(row, 9, opening_balance / divisor, amount_format)
+            row += 1
         for line, balance in by_partner[partner["id"]]:
             sheet.write_string(row, 0, line.journal_id.code or "")
             sheet.write_string(row, 1, line.account_id.display_name or "")
@@ -110,25 +124,26 @@ def build_partner_ledger_xlsx(report, partner_rows, move_lines, company_currency
                 sheet.write_datetime(row, 3, datetime.combine(fields.Date.to_date(line.date_maturity), time.min), date_format)
             else:
                 sheet.write_blank(row, 3, None)
-            sheet.write_string(row, 4, line.matching_number or "")
-            sheet.write_number(row, 5, line.debit / divisor, amount_format)
-            sheet.write_number(row, 6, line.credit / divisor, amount_format)
+            sheet.write_string(row, 4, line.name or line.move_id.ref or line.move_id.name or "")
+            sheet.write_string(row, 5, line.matching_number or "")
+            sheet.write_number(row, 6, line.debit / divisor, amount_format)
+            sheet.write_number(row, 7, line.credit / divisor, amount_format)
             if line.currency_id and line.currency_id != company_currency:
                 sheet.write_number(
-                    row, 7, line.amount_currency / divisor,
+                    row, 8, line.amount_currency / divisor,
                     foreign_amount_format(line.currency_id),
                 )
             else:
-                sheet.write_blank(row, 7, None)
-            sheet.write_number(row, 8, balance / divisor, amount_format)
+                sheet.write_blank(row, 8, None)
+            sheet.write_number(row, 9, balance / divisor, amount_format)
             row += 1
 
-    sheet.merge_range(row, 0, row, 4, "Total", total_format)
-    sheet.write_number(row, 5, totals["debit"] / divisor, total_amount_format)
-    sheet.write_number(row, 6, totals["credit"] / divisor, total_amount_format)
-    sheet.write_blank(row, 7, None, total_format)
-    sheet.write_number(row, 8, totals["balance"] / divisor, total_amount_format)
-    for column, width in enumerate((16, 34, 14, 14, 16, 20, 20, 22, 20)):
+    sheet.merge_range(row, 0, row, 5, "Total", total_format)
+    sheet.write_number(row, 6, totals["debit"] / divisor, total_amount_format)
+    sheet.write_number(row, 7, totals["credit"] / divisor, total_amount_format)
+    sheet.write_blank(row, 8, None, total_format)
+    sheet.write_number(row, 9, totals["balance"] / divisor, total_amount_format)
+    for column, width in enumerate((16, 34, 14, 14, 36, 16, 20, 20, 22, 20)):
         sheet.set_column(column, column, width)
     sheet.freeze_panes(6, 0)
     sheet.autofilter(5, 0, max(5, row - 1), len(headers) - 1)
