@@ -853,7 +853,11 @@ class ReportFinancial(models.AbstractModel):
 
         all_lines = [] if report == profit_loss else self.get_account_lines(data)
         lines = profit_and_loss_summary_lines() if report == profit_loss else []
-        expanded_group_keys = []
+        expanded_group_keys = [
+            line.get('row_key')
+            for line in lines
+            if line.get('type') == 'group' and line.get('row_key')
+        ]
         index = len(all_lines) if report == profit_loss else 0
         while index < len(all_lines):
             line = all_lines[index]
