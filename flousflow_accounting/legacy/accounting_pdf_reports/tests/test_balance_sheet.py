@@ -424,6 +424,7 @@ class TestBalanceSheet(AccountTestInvoicingCommon):
         self.assertEqual(revenue['type'], 'group')
         self.assertIn(invoice.invoice_line_ids.account_id.id, revenue['account_ids'])
         self.assertAlmostEqual(revenue['balance'], 420.0)
+        self.assertFalse(by_name_and_level[('Operating Expenses', 0)]['show_amount'])
         self.assertAlmostEqual(by_name_and_level[('Gross Profit', 0)]['balance'], 420.0)
         self.assertAlmostEqual(by_name_and_level[('Total Operating Expenses', 0)]['balance'], 0.0)
         self.assertAlmostEqual(by_name_and_level[('Operating Income (or Loss)', 0)]['balance'], 420.0)

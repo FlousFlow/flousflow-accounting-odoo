@@ -758,7 +758,8 @@ class ReportFinancial(models.AbstractModel):
 
             report_key = report.id
 
-            def category_line(name, key, account_types, sign, level, account_type=False):
+            def category_line(name, key, account_types, sign, level, account_type=False,
+                              show_amount=True):
                 balances = account_lines_for_types(account_types, context)
                 account_lines = []
                 for account_id, values in balances.items():
@@ -783,6 +784,7 @@ class ReportFinancial(models.AbstractModel):
                     })
                 row = amount_row(
                     name, 'group', f'pnl-{key}-{report_key}', level, account_lines,
+                    show_amount=show_amount,
                     extra_account_ids=account_ids_for_types(account_types),
                 )
                 if account_type:
@@ -804,7 +806,7 @@ class ReportFinancial(models.AbstractModel):
             )
             operating_expenses, expense_details = category_line(
                 line_label('Operating Expenses', 'نفقات التشغيل'),
-                'operating-expenses-accounts', {'expense'}, 1, 0, 'expense',
+                'operating-expenses-accounts', {'expense'}, 1, 0, 'expense', show_amount=False,
             )
             other_income, other_income_details = category_line(
                 line_label('Other Income', 'دخل آخر'),
