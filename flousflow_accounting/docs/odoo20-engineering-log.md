@@ -8,6 +8,7 @@
 - Scope: analytic group account/plan IDs are validated against the active company; plan selection includes descendant analytic accounts. The currency selector changes display scale only and does not convert currencies.
 - Verification: static syntax/XML checks and live `health_jewel` UI/export checks pending; do not consider parity complete until compared with Enterprise on the same period and filters.
 - Risk/boundary: exact parity of Enterprise analytic distribution allocation and current source data values remains to be proven against the live report.
+- Hotfix `.94`: the live Odoo 20 registry confirmed that `account.analytic.plan` has no `company_id` field. Plan choices now use the shared plan model; analytic-account reads remain scoped to the active company. The first `.93` UI RPC exposed this error before any report data was shown.
 
 ## 2026-11-25 — Salesperson commission plans and runs
 

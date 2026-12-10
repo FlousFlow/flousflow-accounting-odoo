@@ -407,10 +407,10 @@ class ReportFinancial(models.AbstractModel):
                 raise UserError(_('One or more selected analytic grouping accounts are unavailable for this company.'))
         requested_plan_ids = {int(value) for value in (analytic_plan_groupby_ids or [])}
         analytic_plans = self.env['account.analytic.plan'].browse([])
+        available_analytic_plans = self.env['account.analytic.plan'].search([])
         if requested_plan_ids:
             analytic_plans = self.env['account.analytic.plan'].search([
                 ('id', 'in', list(requested_plan_ids)),
-                '|', ('company_id', '=', False), ('company_id', 'child_of', company.id),
             ])
             if set(analytic_plans.ids) != requested_plan_ids:
                 raise UserError(_('One or more selected analytic grouping plans are unavailable for this company.'))
@@ -1213,7 +1213,7 @@ class ReportFinancial(models.AbstractModel):
             ]).read(['name', 'plan_id']),
             'analytic_account_ids': analytic_accounts.ids,
             'analytic_groups': analytic_groups,
-            'analytic_plans': analytic_plans.read(['name', 'company_id']),
+            'analytic_plans': available_analytic_plans.read(['name']),
             'analytic_account_groupby_ids': analytic_account_groups.ids,
             'analytic_plan_groupby_ids': analytic_plans.ids,
             'currency_scale_names': {
