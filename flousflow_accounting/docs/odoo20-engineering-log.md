@@ -29,3 +29,4 @@
 - UI follow-up: Arabic screen labels were not applied because custom field references lacked Odoo's model/field separator, and action labels/help lacked action-field references. Corrected the Arabic catalogs and will verify the visible screen after staging refresh.
 - UI follow-up: shortened and translated the remaining run-list columns (`Plan`, `Total Collected`, and `Status`) after checking the refreshed Arabic list view.
 - `.99`: expanded the Profit and Loss account groups by default so revenue, cost of revenue, and operating expense accounts appear beneath their Enterprise-style summary rows. Values still require comparison against the same company and source data.
+- `.100`: removed zero-movement Profit and Loss detail accounts (including archived legacy `OLD-*` entries) while preserving balances and comparison activity, and removed the redundant duplicate Expenses summary row.

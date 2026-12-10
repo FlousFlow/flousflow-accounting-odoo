@@ -759,6 +759,14 @@ class ReportFinancial(models.AbstractModel):
                 balances = account_lines_for_types({account_type}, context)
                 account_lines = []
                 for account_id, values in balances.items():
+                    activity_amounts = [
+                        values.get(field, 0.0)
+                        for field in ('debit', 'credit', 'balance', 'balance_cmp')
+                    ]
+                    activity_amounts.extend(values.get('balance_cmp_list', []))
+                    if not any(not company.currency_id.is_zero(amount or 0.0)
+                               for amount in activity_amounts):
+                        continue
                     account = self.env['account.account'].browse(account_id)
                     account_lines.append({
                         'name': ' '.join(part for part in (account.code, account.name) if part),
@@ -827,11 +835,6 @@ class ReportFinancial(models.AbstractModel):
                 'income-total', 0, {'revenue': revenue},
                 lambda values: values['revenue'],
             )
-            expenses_total = formula_row(
-                line_label('Expenses', 'النفقات'),
-                'expenses-total', 0, {'expenses': expenses},
-                lambda values: values['expenses'],
-            )
             net_profit = formula_row(
                 line_label('Net Profit', 'صافي الربح'),
                 'net-profit', 0,
@@ -846,7 +849,6 @@ class ReportFinancial(models.AbstractModel):
                 *revenue_details,
                 cost,
                 *cost_details,
-                expenses_total,
                 expenses,
                 *expense_details,
             ]
