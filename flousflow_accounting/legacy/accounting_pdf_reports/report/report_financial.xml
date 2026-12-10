@@ -7,7 +7,7 @@
                 <t t-call="web.internal_layout">
                     <div class="page o_om_report">
                         <t t-call="flousflow_accounting.apr__report_style"/>
-                        <h2 t-out="data['account_report_id'][1]"/>
+                        <h2 t-out="docs.account_report_id.display_name"/>
 
                         <div id="informations" class="row mb-4">
                             <div class="col" t-if="data['date_from'] or data['date_to']">
