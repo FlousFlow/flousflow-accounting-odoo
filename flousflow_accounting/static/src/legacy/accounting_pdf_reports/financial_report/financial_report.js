@@ -336,7 +336,13 @@ export class FinancialReport extends Component {
             return false;
         }
         const index = this.state.lines.indexOf(line);
-        return this.state.lines.slice(index + 1).some((item) => item.level > line.level);
+        for (const child of this.state.lines.slice(index + 1)) {
+            if (child.level <= line.level) {
+                break;
+            }
+            return true;
+        }
+        return false;
     }
 
     expansionKey(line) {
