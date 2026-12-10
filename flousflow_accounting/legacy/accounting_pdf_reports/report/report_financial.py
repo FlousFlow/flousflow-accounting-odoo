@@ -1293,17 +1293,48 @@ class ReportFinancial(models.AbstractModel):
 
     @api.model
     def _get_report_values(self, docids, data=None):
-        if (not data.get('form') or not self.env.context.get('active_model')
-                or self.env.context.get('active_id') is None):
-            raise UserError(_("Form content is missing, this report cannot be printed."))
+        # Odoo's report download route may omit active_model/active_id from the
+        # request context even though report_action carries the wizard record ID.
+        data = data or {}
+        context = self.env.context
+        wizard_ids = [
+            context.get('active_id'),
+            (data.get('form') or {}).get('id'),
+            *(data.get('ids') or []),
+            *(docids or []),
+        ]
+        docs = self.env['accounting.report']
+        for wizard_id in dict.fromkeys(wizard_ids):
+            candidate = docs.browse(wizard_id).exists() if wizard_id else docs
+            if candidate:
+                docs = candidate
+                break
+        if not docs:
+            raise UserError(_("The financial report wizard expired. Reopen the report and try again."))
 
-        model = self.env.context.get('active_model')
-        docs = self.env[model].browse(self.env.context.get('active_id'))
-        report_data = docs._prepare_export_data(data['form'], docs._get_interactive_report_data(data['form']))
+        form = data.get('form')
+        if not form:
+            form = docs.read([
+                'account_report_id', 'date_from', 'date_to', 'journal_ids', 'target_move',
+                'company_id', 'date_from_cmp', 'date_to_cmp', 'filter_cmp', 'enable_filter',
+                'debit_credit', 'comparison_period_ranges', 'comparison_sort',
+                'comparison_display', 'comparison_mode', 'percentage_of_row_key',
+                'financial_budget_id', 'cash_basis', 'analytic_account_ids',
+                'analytic_account_groupby_ids', 'analytic_plan_groupby_ids',
+            ])[0]
+            report_form = {'form': form}
+            form['comparison_context'] = docs._build_comparison_context(report_form)
+            form['used_context'] = dict(
+                docs._build_contexts(report_form), lang=get_lang(self.env).code,
+            )
+
+        report_data = docs._prepare_export_data(
+            form, docs._get_interactive_report_data(form),
+        )
         return {
-            'doc_ids': self.ids,
-            'doc_model': model,
-            'data': data['form'],
+            'doc_ids': docs.ids,
+            'doc_model': docs._name,
+            'data': form,
             'docs': docs,
             'time': time,
             'report_lines': report_data['lines'],
