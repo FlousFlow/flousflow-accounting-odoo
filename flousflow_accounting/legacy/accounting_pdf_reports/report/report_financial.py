@@ -1,4 +1,5 @@
 import time
+import re
 from dateutil.relativedelta import relativedelta
 from odoo import api, fields, models, _
 from odoo.exceptions import UserError
@@ -181,6 +182,47 @@ class ReportFinancial(models.AbstractModel):
         for account in accounts:
             res[account.id] = dict.fromkeys(mapping, 0.0)
         if accounts:
+            analytic_group_account_ids = self.env.context.get('analytic_group_account_ids')
+            if analytic_group_account_ids is not None:
+                analytic_group_accounts = self.env['account.analytic.account'].browse(
+                    analytic_group_account_ids
+                ).exists()
+                if not analytic_group_accounts:
+                    return res
+                plan_columns = {
+                    plan._column_name()
+                    for plan in analytic_group_accounts.mapped('root_plan_id')
+                }
+                if len(plan_columns) != 1:
+                    raise UserError(_('An analytic grouping column must contain accounts from one analytic plan.'))
+                plan_column = plan_columns.pop()
+                if not re.fullmatch(r'[A-Za-z_][A-Za-z0-9_]*', plan_column):
+                    raise UserError(_('The selected analytic plan has an unsupported database column.'))
+                move_line_model = self.env['account.move.line']
+                query_context = dict(self.env.context)
+                query_context.pop('analytic_account_ids', None)
+                tables, where_clause, where_params = move_line_model.with_context(
+                    query_context
+                )._query_get()
+                tables = tables.replace('"', '') if tables else 'account_move_line'
+                filters = where_clause.strip()
+                filters = f' AND ({filters})' if filters else ''
+                query = (
+                    'SELECT account_move_line.account_id AS id, '
+                    '0.0::numeric AS debit, 0.0::numeric AS credit, '
+                    '-COALESCE(SUM(account_analytic_line.amount), 0.0) AS balance '
+                    f'FROM {tables}, account_analytic_line '
+                    'WHERE account_analytic_line.move_line_id = account_move_line.id '
+                    'AND account_move_line.account_id IN %s '
+                    f'AND account_analytic_line.{plan_column} IN %s'
+                    f'{filters} GROUP BY account_move_line.account_id'
+                )
+                self.env.cr.execute(query, (
+                    tuple(accounts._ids), tuple(analytic_group_accounts.ids), *where_params,
+                ))
+                for row in self.env.cr.dictfetchall():
+                    res[row['id']] = row
+                return res
             # the query below reads the journal items from the database
             self.env['account.move.line'].flush_model()
             tables, where_clause, where_params = self.env['account.move.line']._query_get()
@@ -360,7 +402,8 @@ class ReportFinancial(models.AbstractModel):
                              comparison_date_to=None, comparison_periods=1,
                              comparison_period_ranges=None, financial_budget_id=None,
                              cash_basis=False, analytic_account_ids=None,
-                             analytic_account_groupby_ids=None, analytic_plan_groupby_ids=None):
+                             analytic_account_groupby_ids=None, analytic_plan_groupby_ids=None,
+                             analytic_group_account_ids=None):
         """Return the native financial-report hierarchy for the Odoo web client."""
         if not self.env.user.has_group('account.group_account_readonly'):
             from odoo.exceptions import AccessError
@@ -405,6 +448,17 @@ class ReportFinancial(models.AbstractModel):
             ])
             if set(analytic_account_groups.ids) != requested_group_account_ids:
                 raise UserError(_('One or more selected analytic grouping accounts are unavailable for this company.'))
+        requested_allocation_ids = ({int(value) for value in analytic_group_account_ids}
+                                    if analytic_group_account_ids is not None
+                                    and analytic_group_account_ids is not False else set())
+        analytic_group_accounts = self.env['account.analytic.account'].browse([])
+        if requested_allocation_ids:
+            analytic_group_accounts = self.env['account.analytic.account'].search([
+                ('id', 'in', list(requested_allocation_ids)),
+                '|', ('company_id', '=', False), ('company_id', 'child_of', company.id),
+            ])
+            if set(analytic_group_accounts.ids) != requested_allocation_ids:
+                raise UserError(_('One or more allocated analytic accounts are unavailable for this company.'))
         requested_plan_ids = {int(value) for value in (analytic_plan_groupby_ids or [])}
         analytic_plans = self.env['account.analytic.plan'].browse([])
         available_analytic_plans = self.env['account.analytic.plan'].search([])
@@ -424,6 +478,8 @@ class ReportFinancial(models.AbstractModel):
             'tax_exigible': bool(cash_basis),
             'analytic_account_ids': analytic_accounts,
         }
+        if analytic_group_account_ids is not None and analytic_group_account_ids is not False:
+            context['analytic_group_account_ids'] = analytic_group_accounts.ids
         data = {
             'account_report_id': (report.id, report.display_name),
             'used_context': context,
@@ -1176,7 +1232,7 @@ class ReportFinancial(models.AbstractModel):
                         comparison, debit_credit, None, period_type, comparison_mode,
                         comparison_date_from, comparison_date_to, comparison_periods,
                         comparison_period_ranges, financial_budget.id or False, cash_basis,
-                        selected_group_accounts,
+                        False, analytic_group_account_ids=selected_group_accounts,
                     )
                     grouped_by_key = {line.get('row_key'): line for line in grouped['lines'] if line.get('row_key')}
                 for row_key, line in lines_by_key.items():
@@ -1203,10 +1259,16 @@ class ReportFinancial(models.AbstractModel):
             'draft_count': self.env['account.move'].search_count(drafts_domain),
             'journal_ids': journals.ids,
             'journals': [{'id': journal.id, 'name': journal.display_name} for journal in journals],
-            'comparison_context': dict(data['comparison_context'], analytic_account_ids=analytic_accounts.ids)
-                                  if data.get('comparison_context') else False,
-            'comparison_contexts': [dict(item, analytic_account_ids=analytic_accounts.ids)
-                                    for item in data.get('comparison_contexts', [])],
+            'comparison_context': dict(
+                data['comparison_context'], analytic_account_ids=analytic_accounts.ids,
+                **({'analytic_group_account_ids': analytic_group_accounts.ids}
+                   if analytic_group_accounts else {}),
+            ) if data.get('comparison_context') else False,
+            'comparison_contexts': [dict(
+                item, analytic_account_ids=analytic_accounts.ids,
+                **({'analytic_group_account_ids': analytic_group_accounts.ids}
+                   if analytic_group_accounts else {}),
+            ) for item in data.get('comparison_contexts', [])],
             'cash_basis': bool(cash_basis),
             'analytic_accounts': self.env['account.analytic.account'].search([
                 '|', ('company_id', '=', False), ('company_id', 'child_of', company.id),
