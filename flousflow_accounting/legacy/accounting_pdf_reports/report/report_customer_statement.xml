@@ -5,7 +5,7 @@
         <field name="model">account.common.report</field>
         <field name="report_type">qweb-pdf</field>
         <field name="report_name">flousflow_accounting.apr__report_customer_statement</field>
-        <field name="paperformat_id" ref="apr__paperformat_om_report"/>
+        <field name="paperformat_id" ref="apr__paperformat_customer_statement"/>
         <field name="group_ids" eval="[(4, ref('account.group_account_readonly')), (4, ref('account.group_account_invoice')), (4, ref('account.group_account_user')), (4, ref('account.group_account_manager'))]"/>
         <field name="print_report_name">'Statement - %s' % (object.customer_statement_partner_id.name or '')</field>
     </record>
@@ -43,12 +43,12 @@
                         </style>
                         <table class="table table-sm table-reports ff_customer_statement_pdf_table">
                             <colgroup>
-                                <col style="width: 10%;"/>
-                                <col style="width: 10%;"/>
-                                <col style="width: 21%;"/>
-                                <col style="width: 15%;"/>
+                                <col style="width: 9%;"/>
+                                <col style="width: 9%;"/>
+                                <col style="width: 31%;"/>
                                 <col style="width: 20%;"/>
-                                <col style="width: 24%;"/>
+                                <col style="width: 15.5%;"/>
+                                <col style="width: 15.5%;"/>
                             </colgroup>
                             <thead>
                                 <tr>
