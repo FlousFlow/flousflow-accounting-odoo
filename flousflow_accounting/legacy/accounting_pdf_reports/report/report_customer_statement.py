@@ -90,18 +90,14 @@ class ReportCustomerStatement(models.AbstractModel):
         # the requested dates and avoids loading years of historical AMLs.
         opening_groups = self.env['account.move.line'].read_group(
             base_domain + [('date', '<', date_from)],
-            ['debit:sum', 'credit:sum'],
             ['partner_id'],
-            lazy=False,
+            ['debit:sum', 'credit:sum'],
         )
         opening_balances = defaultdict(float)
-        for group in opening_groups:
-            partner_value = group.get('partner_id')
-            if not partner_value:
+        for partner_id, debit, credit in opening_groups:
+            if not partner_id:
                 continue
-            partner = self.env['res.partner'].browse(partner_value[0]).commercial_partner_id
-            debit = group.get('debit', group.get('debit_sum', 0.0)) or 0.0
-            credit = group.get('credit', group.get('credit_sum', 0.0)) or 0.0
+            partner = self.env['res.partner'].browse(partner_id).commercial_partner_id
             opening_balances[partner.id] += debit - credit
         opening_balances = defaultdict(float, {
             partner_id: amount for partner_id, amount in opening_balances.items()
