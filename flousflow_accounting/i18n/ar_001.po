@@ -359,6 +359,7 @@ msgid "All"
 msgstr "الجميع"
 
 #. module: flousflow_accounting
+#. odoo-javascript
 #: model_terms:ir.ui.view,arch_db:flousflow_accounting.apr__report_agedpartnerbalance
 #: model_terms:ir.ui.view,arch_db:flousflow_accounting.apr__report_financial
 #: model_terms:ir.ui.view,arch_db:flousflow_accounting.apr__report_general_ledger
@@ -368,6 +369,7 @@ msgstr "الجميع"
 #: model_terms:ir.ui.view,arch_db:flousflow_accounting.apr__report_trialbalance
 msgid "All Entries"
 msgstr "كافة القيود"
+#: code:addons/flousflow_accounting/static/src/legacy/accounting_pdf_reports/customer_statement/customer_statement.xml:0
 
 #. module: flousflow_accounting
 #: model_terms:ir.ui.view,arch_db:flousflow_accounting.apr__report_agedpartnerbalance
@@ -551,6 +553,7 @@ msgid "Currency"
 msgstr "عملة"
 
 #. module: flousflow_accounting
+#. odoo-javascript
 #: model:ir.model.fields.selection,name:flousflow_accounting.selection__account_print_journal__sort_selection__date
 #: model:ir.model.fields.selection,name:flousflow_accounting.selection__account_report_general_ledger__sortby__sort_date
 #: model:ir.model.fields.selection,name:flousflow_accounting.selection__accounting_report__filter_cmp__filter_date
@@ -562,6 +565,7 @@ msgstr "عملة"
 #: model:ir.model.fields,field_description:flousflow_accounting.field_flousflow_account_loan_line__date
 msgid "Date"
 msgstr "التاريخ"
+#: code:addons/flousflow_accounting/static/src/legacy/accounting_pdf_reports/customer_statement/customer_statement.xml:0
 
 #. module: flousflow_accounting
 #: model:ir.model.fields,field_description:flousflow_accounting.field_account_tax_report_wizard__date_from
@@ -657,6 +661,7 @@ msgid "Enable Comparison"
 msgstr "تمكين المقارنة"
 
 #. module: flousflow_accounting
+#. odoo-javascript
 #: model:ir.model.fields,field_description:flousflow_accounting.field_account_aged_trial_balance__date_to
 #: model:ir.model.fields,field_description:flousflow_accounting.field_account_balance_report__date_to
 #: model:ir.model.fields,field_description:flousflow_accounting.field_account_common_account_report__date_to
@@ -669,7 +674,8 @@ msgstr "تمكين المقارنة"
 #: model:ir.model.fields,field_description:flousflow_accounting.field_account_tax_return_create_wizard__date_to
 #: model:ir.model.fields,field_description:flousflow_accounting.field_flousflow_account_loan__end_date
 msgid "End Date"
-msgstr "تاريخ الانتهاء"
+msgstr "إلى تاريخ"
+#: code:addons/flousflow_accounting/static/src/legacy/accounting_pdf_reports/customer_statement/customer_statement.xml:0
 
 #. module: flousflow_accounting
 #: model_terms:ir.ui.view,arch_db:flousflow_accounting.apr__res_config_settings_view_form
@@ -988,11 +994,13 @@ msgid "Parent Report"
 msgstr ""
 
 #. module: flousflow_accounting
+#. odoo-javascript
 #: model_terms:ir.ui.view,arch_db:flousflow_accounting.apr__report_general_ledger
 #: model_terms:ir.ui.view,arch_db:flousflow_accounting.apr__report_journal
 #: model_terms:ir.ui.view,arch_db:flousflow_accounting.apr__report_journal_entries
 msgid "Partner"
-msgstr ""
+msgstr "الشريك"
+#: code:addons/flousflow_accounting/static/src/legacy/accounting_pdf_reports/customer_statement/customer_statement.xml:0
 
 #. module: flousflow_accounting
 #: model:ir.actions.act_window,name:flousflow_accounting.apr__action_account_partner_ledger_menu
@@ -1024,6 +1032,7 @@ msgid "Partner:"
 msgstr ""
 
 #. module: flousflow_accounting
+#. odoo-javascript
 #: model:ir.model.fields,field_description:flousflow_accounting.field_account_aged_trial_balance__partner_ids
 #: model:ir.model.fields,field_description:flousflow_accounting.field_account_balance_report__partner_ids
 #: model:ir.model.fields,field_description:flousflow_accounting.field_account_common_account_report__partner_ids
@@ -1033,6 +1042,7 @@ msgstr ""
 #: model_terms:ir.ui.view,arch_db:flousflow_accounting.apr__report_agedpartnerbalance
 msgid "Partners"
 msgstr "الشركاء"
+#: code:addons/flousflow_accounting/static/src/legacy/accounting_pdf_reports/customer_statement/customer_statement.xml:0
 
 #. module: flousflow_accounting
 #: model:ir.model.fields.selection,name:flousflow_accounting.selection__account_aged_trial_balance__result_selection__supplier
@@ -1058,10 +1068,12 @@ msgid "Preview financial reports without downloading"
 msgstr "معاينة التقارير المالية بدون تحميل"
 
 #. module: flousflow_accounting
+#. odoo-javascript
 #: model_terms:ir.ui.view,arch_db:flousflow_accounting.apr__account_aged_balance_view
 #: model_terms:ir.ui.view,arch_db:flousflow_accounting.apr__accounting_tax_report_view
 msgid "Print"
 msgstr "طباعة"
+#: code:addons/flousflow_accounting/static/src/legacy/accounting_pdf_reports/customer_statement/customer_statement.xml:0
 
 #. module: flousflow_accounting
 #: model:ir.model.fields,help:flousflow_accounting.field_account_print_journal__amount_currency
@@ -1180,6 +1192,7 @@ msgid "Sort by"
 msgstr "ترتيب حسب"
 
 #. module: flousflow_accounting
+#. odoo-javascript
 #: model:ir.model.fields,field_description:flousflow_accounting.field_account_balance_report__date_from
 #: model:ir.model.fields,field_description:flousflow_accounting.field_account_common_account_report__date_from
 #: model:ir.model.fields,field_description:flousflow_accounting.field_account_common_partner_report__date_from
@@ -1192,7 +1205,8 @@ msgstr "ترتيب حسب"
 #: model_terms:ir.ui.view,arch_db:flousflow_accounting.loan_list_view
 #: model_terms:ir.ui.view,arch_db:flousflow_accounting.loan_search_view
 msgid "Start Date"
-msgstr "تاريخ البدء"
+msgstr "من تاريخ"
+#: code:addons/flousflow_accounting/static/src/legacy/accounting_pdf_reports/customer_statement/customer_statement.xml:0
 
 #. module: flousflow_accounting
 #: model:ir.model.fields,field_description:flousflow_accounting.field_account_aged_trial_balance__target_move
@@ -1265,9 +1279,11 @@ msgid "Title 3 (bold, smaller)"
 msgstr ""
 
 #. module: flousflow_accounting
+#. odoo-javascript
 #: model_terms:ir.ui.view,arch_db:flousflow_accounting.apr__report_agedpartnerbalance
 msgid "Total"
 msgstr "الإجمالي"
+#: code:addons/flousflow_accounting/static/src/legacy/accounting_pdf_reports/customer_statement/customer_statement.xml:0
 
 #. module: flousflow_accounting
 #: model:ir.actions.act_window,name:flousflow_accounting.apr__action_account_balance_menu
@@ -1438,10 +1454,12 @@ msgid "Additional Options"
 msgstr ""
 
 #. module: flousflow_accounting
+#. odoo-javascript
 #: code:addons/flousflow_accounting/legacy/om_account_asset/models/account_asset.py:0
 #, python-format
 msgid "Amount"
-msgstr ""
+msgstr "المبلغ"
+#: code:addons/flousflow_accounting/static/src/legacy/accounting_pdf_reports/customer_statement/customer_statement.xml:0
 
 #. module: flousflow_accounting
 #: model:ir.model.fields,field_description:flousflow_accounting.field_asset_asset_report__depreciation_value
@@ -1906,24 +1924,28 @@ msgstr "الخيارات"
 #: code:addons/flousflow_accounting/static/src/legacy/accounting_pdf_reports/partner_ledger/partner_ledger.xml:0
 msgid "Trade Partners"
 msgstr "الشركاء التجاريون"
+#: code:addons/flousflow_accounting/static/src/legacy/accounting_pdf_reports/customer_statement/customer_statement.js:0
 
 #. module: flousflow_accounting
 #. odoo-javascript
 #: code:addons/flousflow_accounting/static/src/legacy/accounting_pdf_reports/partner_ledger/partner_ledger.xml:0
 msgid "Search partners"
 msgstr "البحث عن الشركاء"
+#: code:addons/flousflow_accounting/static/src/legacy/accounting_pdf_reports/customer_statement/customer_statement.xml:0
 
 #. module: flousflow_accounting
 #. odoo-javascript
 #: code:addons/flousflow_accounting/static/src/legacy/accounting_pdf_reports/partner_ledger/partner_ledger.xml:0
 msgid "Tags"
 msgstr "الوسوم"
+#: code:addons/flousflow_accounting/static/src/legacy/accounting_pdf_reports/customer_statement/customer_statement.xml:0
 
 #. module: flousflow_accounting
 #. odoo-javascript
 #: code:addons/flousflow_accounting/static/src/legacy/accounting_pdf_reports/partner_ledger/partner_ledger.xml:0
 msgid "No partners found"
 msgstr "لم يتم العثور على شركاء"
+#: code:addons/flousflow_accounting/static/src/legacy/accounting_pdf_reports/customer_statement/customer_statement.xml:0
 
 #. module: flousflow_accounting
 #. odoo-javascript
@@ -2198,18 +2220,21 @@ msgstr "أيام السداد"
 #: code:addons/flousflow_accounting/static/src/legacy/accounting_pdf_reports/executive_summary/executive_summary.xml:0
 msgid "Print"
 msgstr "طباعة"
+#: code:addons/flousflow_accounting/static/src/legacy/accounting_pdf_reports/customer_statement/customer_statement.xml:0
 
 #. module: flousflow_accounting
 #. odoo-javascript
 #: code:addons/flousflow_accounting/static/src/legacy/accounting_pdf_reports/executive_summary/executive_summary.xml:0
 msgid "Start Date"
-msgstr "تاريخ البداية"
+msgstr "من تاريخ"
+#: code:addons/flousflow_accounting/static/src/legacy/accounting_pdf_reports/customer_statement/customer_statement.xml:0
 
 #. module: flousflow_accounting
 #. odoo-javascript
 #: code:addons/flousflow_accounting/static/src/legacy/accounting_pdf_reports/executive_summary/executive_summary.xml:0
 msgid "End Date"
-msgstr "تاريخ النهاية"
+msgstr "إلى تاريخ"
+#: code:addons/flousflow_accounting/static/src/legacy/accounting_pdf_reports/customer_statement/customer_statement.xml:0
 
 #. module: flousflow_accounting
 #. odoo-javascript
@@ -2218,12 +2243,16 @@ msgid "Target Moves"
 msgstr "القيود المستهدفة"
 
 #. module: flousflow_accounting
+#. odoo-javascript
 msgid "Posted Entries"
-msgstr "القيود المرحلة"
+msgstr "القيود المُرحّلة"
+#: code:addons/flousflow_accounting/static/src/legacy/accounting_pdf_reports/customer_statement/customer_statement.xml:0
 
 #. module: flousflow_accounting
+#. odoo-javascript
 msgid "All Entries"
-msgstr "كل القيود"
+msgstr "كافة القيود"
+#: code:addons/flousflow_accounting/static/src/legacy/accounting_pdf_reports/customer_statement/customer_statement.xml:0
 
 #. module: flousflow_accounting
 #. odoo-javascript
@@ -3468,10 +3497,12 @@ msgid "Paid Date"
 msgstr "تاريخ المدفوعة"
 
 #. module: flousflow_accounting
+#. odoo-javascript
 #: model_terms:ir.ui.view,arch_db:flousflow_accounting.bgt__crossovered_budget_view_form
 #: model_terms:ir.ui.view,arch_db:flousflow_accounting.apr__account_tax_return_view_form
 msgid "Period"
-msgstr "فترة"
+msgstr "الفترة"
+#: code:addons/flousflow_accounting/static/src/legacy/accounting_pdf_reports/customer_statement/customer_statement.js:0
 
 #. module: flousflow_accounting
 #: model:ir.model.fields,field_description:flousflow_accounting.field_crossovered_budget_lines__planned_amount
@@ -3635,6 +3666,7 @@ msgid "Day Book Report"
 msgstr "تقرير دفتر اليومية"
 
 #. module: flousflow_accounting
+#. odoo-javascript
 #: model:ir.model.fields.selection,name:flousflow_accounting.selection__account_bankbook_report__target_move__posted
 #: model:ir.model.fields.selection,name:flousflow_accounting.selection__account_cashbook_report__target_move__posted
 #: model:ir.model.fields.selection,name:flousflow_accounting.selection__account_daybook_report__target_move__posted
@@ -3642,7 +3674,8 @@ msgstr "تقرير دفتر اليومية"
 #: model_terms:ir.ui.view,arch_db:flousflow_accounting.day__report_cashbook
 #: model_terms:ir.ui.view,arch_db:flousflow_accounting.day__report_daybook
 msgid "Posted Entries"
-msgstr "القيود المرحّلة"
+msgstr "القيود المُرحّلة"
+#: code:addons/flousflow_accounting/static/src/legacy/accounting_pdf_reports/customer_statement/customer_statement.xml:0
 
 #. module: flousflow_accounting
 #: model:followup.line,description:flousflow_accounting.fol__demo_followup_line3
@@ -4052,10 +4085,12 @@ msgid "Download Letters"
 msgstr ""
 
 #. module: flousflow_accounting
+#. odoo-javascript
 #. odoo-python
 #: code:addons/flousflow_accounting/legacy/om_account_followup/models/partner.py:0
 msgid "Due Date"
-msgstr ""
+msgstr "تاريخ الاستحقاق"
+#: code:addons/flousflow_accounting/static/src/legacy/accounting_pdf_reports/customer_statement/customer_statement.xml:0
 
 #. module: flousflow_accounting
 #: model:ir.model.fields,field_description:flousflow_accounting.field_followup_line__delay
@@ -4721,11 +4756,13 @@ msgid "Fiscal Period Closing"
 msgstr "إغلاق الفترة المالية"
 
 #. module: flousflow_accounting
+#. odoo-javascript
 #: model:ir.model,name:flousflow_accounting.model_account_fiscal_year
 #: model:ir.ui.menu,name:flousflow_accounting.fyi__menu_fiscal_year
 #: model_terms:ir.ui.view,arch_db:flousflow_accounting.fyi__res_config_settings_view_form
 msgid "Fiscal Year"
 msgstr "السنة المالية"
+#: code:addons/flousflow_accounting/static/src/legacy/accounting_pdf_reports/customer_statement/customer_statement.xml:0
 
 #. module: flousflow_accounting
 #: model:ir.actions.act_window,name:flousflow_accounting.fyi__actions_account_fiscal_year
@@ -5231,9 +5268,11 @@ msgid "Entries to Review"
 msgstr "قيود بانتظار المراجعة"
 
 #. module: flousflow_accounting
+#. odoo-javascript
 #: model:ir.ui.menu,name:flousflow_accounting.acc__menu_review_moves_unposted
 msgid "Draft Entries"
 msgstr "القيود المسودة"
+#: code:addons/flousflow_accounting/static/src/legacy/accounting_pdf_reports/customer_statement/customer_statement.xml:0
 
 #. module: flousflow_accounting
 #: model:ir.ui.menu,name:flousflow_accounting.acc__menu_accounting_statement_cash
@@ -5241,9 +5280,11 @@ msgid "Cash Statements"
 msgstr "كشوفات الصندوق"
 
 #. module: flousflow_accounting
+#. odoo-javascript
 #: model:ir.ui.menu,name:flousflow_accounting.acc__menu_review_journal_items
 msgid "Journal Items"
-msgstr "بنود اليومية"
+msgstr "عناصر اليومية"
+#: code:addons/flousflow_accounting/static/src/legacy/accounting_pdf_reports/customer_statement/customer_statement.xml:0
 
 #. module: flousflow_accounting
 #: model:ir.ui.menu,name:flousflow_accounting.acc__menu_review_journal_audit
@@ -5311,9 +5352,11 @@ msgid "Invoiced Not Delivered"
 msgstr "مفوتر ولم يُسلّم"
 
 #. module: flousflow_accounting
+#. odoo-javascript
 #: model:ir.ui.menu,name:flousflow_accounting.apr__menu_interactive_customer_statement
 msgid "Customer / Vendor Statement"
 msgstr "كشف حساب العميل / المورد"
+#: code:addons/flousflow_accounting/static/src/legacy/accounting_pdf_reports/customer_statement/customer_statement.js:0
 
 #. module: flousflow_accounting
 #: model:ir.ui.menu,name:flousflow_accounting.ast__menu_action_asset_asset_report
@@ -5632,16 +5675,22 @@ msgid "Rate"
 msgstr "المعدل"
 
 #. module: flousflow_accounting
+#. odoo-javascript
 msgid "Month"
 msgstr "الشهر"
+#: code:addons/flousflow_accounting/static/src/legacy/accounting_pdf_reports/customer_statement/customer_statement.xml:0
 
 #. module: flousflow_accounting
+#. odoo-javascript
 msgid "Quarter"
 msgstr "ربع السنة"
+#: code:addons/flousflow_accounting/static/src/legacy/accounting_pdf_reports/customer_statement/customer_statement.xml:0
 
 #. module: flousflow_accounting
+#. odoo-javascript
 msgid "Custom Dates"
 msgstr "تواريخ مخصصة"
+#: code:addons/flousflow_accounting/static/src/legacy/accounting_pdf_reports/customer_statement/customer_statement.xml:0
 
 #. module: flousflow_accounting
 msgid "Hide lines at 0"
@@ -6060,9 +6109,11 @@ msgid "Only running loans can be closed."
 msgstr "لا يمكن إغلاق إلا القروض السارية."
 
 #. module: flousflow_accounting
+#. odoo-javascript
 #: model:ir.model.fields,field_description:flousflow_accounting.field_flousflow_account_loan_line__opening_balance
 msgid "Opening Balance"
 msgstr "الرصيد الافتتاحي"
+#: code:addons/flousflow_accounting/static/src/legacy/accounting_pdf_reports/customer_statement/customer_statement.js:0
 
 #. module: flousflow_accounting
 #: model:ir.model.fields,help:flousflow_accounting.field_flousflow_account_loan__asset_group_id
@@ -6561,9 +6612,11 @@ msgid "Analytic Profitability"
 msgstr "الربحية التحليلية"
 
 #. module: flousflow_accounting
+#. odoo-javascript
 #: model_terms:ir.ui.view,arch_db:flousflow_accounting.apr__view_analytic_profitability_form
 msgid "Period"
 msgstr "الفترة"
+#: code:addons/flousflow_accounting/static/src/legacy/accounting_pdf_reports/customer_statement/customer_statement.js:0
 
 #. module: flousflow_accounting
 #: model_terms:ir.ui.view,arch_db:flousflow_accounting.apr__view_analytic_profitability_form
@@ -6901,9 +6954,11 @@ msgid "Post Commission Entry"
 msgstr "ترحيل قيد العمولة"
 
 #. module: flousflow_accounting
+#. odoo-javascript
 #: model_terms:ir.ui.view,arch_db:flousflow_accounting.ff_sales_commission_batch_form
 msgid "View Journal Entry"
-msgstr "عرض القيد المحاسبي"
+msgstr "عرض قيد اليومية"
+#: code:addons/flousflow_accounting/static/src/legacy/accounting_pdf_reports/customer_statement/customer_statement.xml:0
 
 #. module: flousflow_accounting
 #: model_terms:ir.ui.view,arch_db:flousflow_accounting.ff_sales_commission_batch_action
@@ -7398,3 +7453,88 @@ msgstr "PDF"
 #. odoo-javascript
 msgid "Company currency"
 msgstr "عملة الشركة"
+
+
+#. module: flousflow_accounting
+#. odoo-javascript
+#: code:addons/flousflow_accounting/static/src/legacy/accounting_pdf_reports/customer_statement/customer_statement.xml:0
+msgid "Send"
+msgstr "إرسال"
+
+#. module: flousflow_accounting
+#. odoo-javascript
+#: code:addons/flousflow_accounting/static/src/legacy/accounting_pdf_reports/customer_statement/customer_statement.xml:0
+msgid "Report options"
+msgstr "خيارات التقرير"
+
+#. module: flousflow_accounting
+#. odoo-javascript
+#: code:addons/flousflow_accounting/static/src/legacy/accounting_pdf_reports/customer_statement/customer_statement.js:0
+msgid "Customer Statement"
+msgstr "كشف حساب العميل"
+
+#. module: flousflow_accounting
+#. odoo-javascript
+#: code:addons/flousflow_accounting/static/src/legacy/accounting_pdf_reports/customer_statement/customer_statement.js:0
+msgid "Vendor Statement"
+msgstr "كشف حساب المورد"
+
+#. module: flousflow_accounting
+#. odoo-javascript
+#: code:addons/flousflow_accounting/static/src/legacy/accounting_pdf_reports/customer_statement/customer_statement.js:0
+msgid "Trade Receivable"
+msgstr "العملاء"
+
+#. module: flousflow_accounting
+#. odoo-javascript
+#: code:addons/flousflow_accounting/static/src/legacy/accounting_pdf_reports/customer_statement/customer_statement.js:0
+msgid "Non-trade Receivable"
+msgstr "الذمم المدينة غير التجارية"
+
+#. module: flousflow_accounting
+#. odoo-javascript
+#: code:addons/flousflow_accounting/static/src/legacy/accounting_pdf_reports/customer_statement/customer_statement.js:0
+msgid "Receivable"
+msgstr "ذمم مدينة"
+
+#. module: flousflow_accounting
+#. odoo-javascript
+#: code:addons/flousflow_accounting/static/src/legacy/accounting_pdf_reports/customer_statement/customer_statement.js:0
+msgid "Trade Payable"
+msgstr "الموردون"
+
+#. module: flousflow_accounting
+#. odoo-javascript
+#: code:addons/flousflow_accounting/static/src/legacy/accounting_pdf_reports/customer_statement/customer_statement.js:0
+msgid "Non-trade Payable"
+msgstr "الذمم الدائنة غير التجارية"
+
+#. module: flousflow_accounting
+#. odoo-javascript
+#: code:addons/flousflow_accounting/static/src/legacy/accounting_pdf_reports/customer_statement/customer_statement.js:0
+msgid "Payable"
+msgstr "ذمم دائنة"
+
+#. module: flousflow_accounting
+#. odoo-javascript
+#: code:addons/flousflow_accounting/static/src/legacy/accounting_pdf_reports/customer_statement/customer_statement.xml:0
+msgid "Amount in Currency"
+msgstr "المبلغ بالعملة"
+
+#. module: flousflow_accounting
+#. odoo-javascript
+#: code:addons/flousflow_accounting/static/src/legacy/accounting_pdf_reports/customer_statement/customer_statement.xml:0
+msgid "Loading…"
+msgstr "جارٍ التحميل…"
+
+#. module: flousflow_accounting
+#. odoo-javascript
+#: code:addons/flousflow_accounting/static/src/legacy/accounting_pdf_reports/customer_statement/customer_statement.xml:0
+msgid "Remove partner"
+msgstr "إزالة الشريك"
+
+#. module: flousflow_accounting
+#. odoo-javascript
+#: code:addons/flousflow_accounting/static/src/legacy/accounting_pdf_reports/customer_statement/customer_statement.xml:0
+msgid "Journal entry actions"
+msgstr "إجراءات قيد اليومية"
