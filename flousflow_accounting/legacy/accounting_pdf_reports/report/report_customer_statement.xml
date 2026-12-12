@@ -13,7 +13,8 @@
     <template id="apr__report_customer_statement">
         <t t-call="web.html_container">
             <t t-foreach="statements" t-as="statement">
-                <t t-call="web.internal_layout">
+                <t t-set="company" t-value="env['res.company'].browse(statement['report_data']['company_id']).sudo()"/>
+                <t t-call="web.external_layout">
                     <div class="page o_om_report">
                         <t t-call="flousflow_accounting.apr__report_style"/>
                         <h2 t-out="statement['report_title']"/>
@@ -31,10 +32,26 @@
                                 </div>
                             </div>
                         </div>
-                        <table class="table table-sm table-reports">
+                        <style>
+                            .ff_customer_statement_pdf_table { table-layout: fixed; width: 100%; }
+                            .ff_customer_statement_pdf_table th {
+                                white-space: normal !important;
+                                overflow-wrap: anywhere;
+                            }
+                            .ff_customer_statement_pdf_table td { overflow-wrap: anywhere; }
+                            .ff_customer_statement_pdf_table .text-nowrap { white-space: nowrap; }
+                        </style>
+                        <table class="table table-sm table-reports ff_customer_statement_pdf_table">
+                            <colgroup>
+                                <col style="width: 10%;"/>
+                                <col style="width: 10%;"/>
+                                <col style="width: 21%;"/>
+                                <col style="width: 15%;"/>
+                                <col style="width: 20%;"/>
+                                <col style="width: 24%;"/>
+                            </colgroup>
                             <thead>
                                 <tr>
-                                    <th>Partner</th>
                                     <th>Date</th>
                                     <th>Due Date</th>
                                     <th>Label</th>
@@ -46,7 +63,7 @@
                             <tbody>
                                 <t t-foreach="statement['report_data']['partners']" t-as="statement_partner">
                                     <tr class="fw-bold bg-light">
-                                        <td t-out="statement_partner['name']" colspan="5"/>
+                                        <td t-out="statement_partner['name']" colspan="4"/>
                                         <td class="text-end text-nowrap">
                                             <span t-out="statement_partner['scaled_amount']" t-options="{'widget': 'monetary', 'display_currency': currency}"/>
                                             <t t-out="statement['scale_suffix']"/>
@@ -54,7 +71,6 @@
                                         <td/>
                                     </tr>
                                     <tr t-foreach="statement_partner['lines']" t-as="line">
-                                        <td/>
                                         <td><span t-if="line['date']" t-out="line['date']" t-options="{'widget': 'date'}"/></td>
                                         <td><span t-if="line['date_maturity']" t-out="line['date_maturity']" t-options="{'widget': 'date'}"/></td>
                                         <td t-out="line['label']"/>
@@ -70,17 +86,9 @@
                                             </t>
                                         </td>
                                     </tr>
-                                    <tr class="fw-bold border-top">
-                                        <td colspan="5">Total <t t-out="statement_partner['name']"/></td>
-                                        <td class="text-end text-nowrap">
-                                            <span t-out="statement_partner['scaled_amount']" t-options="{'widget': 'monetary', 'display_currency': currency}"/>
-                                            <t t-out="statement['scale_suffix']"/>
-                                        </td>
-                                        <td/>
-                                    </tr>
                                 </t>
                                 <tr class="fw-bold border-top">
-                                    <td colspan="5" t-out="report_labels['grand_total']"/>
+                                    <td colspan="4" t-out="report_labels['grand_total']"/>
                                     <td class="text-end text-nowrap">
                                         <span t-out="statement['grand_total']" t-options="{'widget': 'monetary', 'display_currency': currency}"/>
                                         <t t-out="statement['scale_suffix']"/>
