@@ -13,7 +13,7 @@
                 <div class="dropdown ff_cs_settings">
                     <button class="btn btn-link" type="button" title="Report options" aria-label="Report options"
                             t-att-aria-expanded="this.isToolbarDropdownOpen('settings')"
-                            t-on-click="() => this.isToolbarDropdownOpen('settings') = !this.isToolbarDropdownOpen('settings')">
+                            t-on-click="() => this.toggleToolbarDropdown('settings')">
                         <i class="fa fa-cog"/>
                     </button>
                     <div t-if="this.isToolbarDropdownOpen('settings')" class="dropdown-menu show">
@@ -25,7 +25,7 @@
                 <div class="ff_cs_filters">
                     <div class="dropdown">
                         <button class="btn btn-outline-secondary dropdown-toggle" type="button"
-                                t-on-click="() => this.isToolbarDropdownOpen('period') = !this.isToolbarDropdownOpen('period')">
+                                t-on-click="() => this.toggleToolbarDropdown('period')">
                             <i class="fa fa-calendar me-1"/><t t-out="this.periodLabel"/>
                         </button>
                         <div t-if="this.isToolbarDropdownOpen('period')" class="dropdown-menu show p-2 ff_cs_period_menu">
@@ -58,7 +58,7 @@
                     </div>
                     <div class="dropdown">
                         <button class="btn btn-outline-secondary dropdown-toggle" type="button"
-                                t-on-click="() => this.isToolbarDropdownOpen('scope') = !this.isToolbarDropdownOpen('scope')">
+                                t-on-click="() => this.toggleToolbarDropdown('scope')">
                             <i class="fa fa-user me-1"/><t t-out="this.accountScopeLabel"/>
                         </button>
                         <div t-if="this.isToolbarDropdownOpen('scope')" class="dropdown-menu show p-3 ff_cs_account_menu">
@@ -71,7 +71,7 @@
                     </div>
                     <div class="dropdown ff_cs_partner_picker">
                         <button class="btn btn-outline-secondary dropdown-toggle" type="button"
-                                t-on-click="() => this.isToolbarDropdownOpen('partners') = !this.isToolbarDropdownOpen('partners')">
+                                t-on-click="() => this.toggleToolbarDropdown('partners')">
                             <i class="fa fa-users me-1"/> Partners
                         </button>
                         <div t-if="this.isToolbarDropdownOpen('partners')" class="dropdown-menu show p-2 ff_cs_partner_menu">
