@@ -6,10 +6,10 @@
                 <button class="btn btn-primary" t-on-click="this.printReport">
                     <i class="fa fa-print me-1"/> Print
                 </button>
-                <h2 class="ff_cs_title" t-out="this.reportTitle"/>
                 <button class="btn btn-secondary" type="button" t-on-click="this.sendReport">
                     <i class="fa fa-envelope-o me-1"/>Send
                 </button>
+                <h2 class="ff_cs_title" t-out="this.reportTitle"/>
                 <div class="dropdown ff_cs_settings">
                     <button class="btn btn-link" type="button" title="Report options" aria-label="Report options"
                             t-att-aria-expanded="this.state.settingsOpen"
@@ -148,12 +148,6 @@
                         <tbody t-foreach="this.state.partners" t-as="partner" t-key="partner.id">
                             <tr class="ff_cs_partner_row">
                                 <th colspan="3">
-                                    <button class="btn btn-link p-0 me-2" type="button"
-                                            t-att-aria-expanded="this.isPartnerExpanded(partner.id)"
-                                            t-att-aria-label="this.isPartnerExpanded(partner.id) ? 'Collapse partner' : 'Expand partner'"
-                                            t-on-click="() => this.togglePartner(partner.id)">
-                                        <i t-att-class="this.isPartnerExpanded(partner.id) ? 'fa fa-caret-down' : 'fa fa-caret-right'"/>
-                                    </button>
                                     <span t-out="partner.name"/>
                                     <button class="btn btn-link p-0 mx-1 ff_cs_partner_toggle" type="button"
                                             t-att-aria-expanded="this.isPartnerExpanded(partner.id)"
