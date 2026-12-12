@@ -11,8 +11,8 @@
     </record>
 
     <template id="apr__customer_statement_external_layout">
-        <div t-attf-class="o_company_#{company.id}_layout header"
-             style="font-size: 10px; line-height: 1.25; border: 0 !important;">
+        <div t-attf-class="o_company_#{company.id}_layout ff_customer_statement_letterhead"
+             style="font-size: 10px; line-height: 1.25; border: 0 !important; margin-bottom: 8mm;">
             <table class="table-borderless w-100" style="width: 100%; border: 0; border-collapse: collapse;">
                 <tr style="border: 0;">
                     <td t-if="company.logo" class="align-top pe-3"
@@ -54,7 +54,7 @@
                             </span>
                         </div>
                         <style>
-                            .ff_customer_statement_title[dir="rtl"] { text-align: right; }
+                            .ff_customer_statement_title { color: #2b2b2b !important; }\n                            .ff_customer_statement_title[dir="rtl"] { text-align: right; }
                             .ff_customer_statement_title[dir="ltr"] { text-align: left; }
                             .ff_customer_statement_pdf_table { table-layout: fixed; width: 100%; }
                             .ff_customer_statement_pdf_table th {
