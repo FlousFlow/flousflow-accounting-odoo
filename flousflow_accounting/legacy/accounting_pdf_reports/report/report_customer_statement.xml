@@ -54,7 +54,8 @@
                             </span>
                         </div>
                         <style>
-                            .ff_customer_statement_title { color: #2b2b2b !important; }\n                            .ff_customer_statement_title[dir="rtl"] { text-align: right; }
+                            .ff_customer_statement_title { color: #2b2b2b !important; }
+                            .ff_customer_statement_title[dir="rtl"] { text-align: right; }
                             .ff_customer_statement_title[dir="ltr"] { text-align: left; }
                             .ff_customer_statement_pdf_table { table-layout: fixed; width: 100%; }
                             .ff_customer_statement_pdf_table th {
