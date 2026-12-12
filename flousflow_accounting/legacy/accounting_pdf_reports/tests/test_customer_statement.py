@@ -145,7 +145,7 @@ class TestInteractiveCustomerStatement(AccountTestInvoicingCommon):
         self.assertTrue(composer.attachment_ids)
         self.assertIn(invoice.name.encode(), bytes(composer.attachment_ids[0].raw))
 
-def test_bulk_print_renders_all_selected_partners_in_one_report(self):
+    def test_bulk_print_renders_all_selected_partners_in_one_report(self):
         first_invoice = self.init_invoice(
             'out_invoice', partner=self.partner_a, amounts=[80.0], taxes=[],
             invoice_date='2025-02-15', post=True,
