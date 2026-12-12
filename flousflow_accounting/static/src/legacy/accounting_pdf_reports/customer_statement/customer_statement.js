@@ -33,9 +33,11 @@ export class CustomerStatement extends Component {
             targetMove: "posted",
             accountScopes: ["receivable", "payable"],
             partnerSearch: "",
+            partnerSearchSequence: 0,
             partnerOptions: [],
             selectedPartners: [],
             tags: [],
+            tagSearch: "",
             selectedTagIds: [],
             moveActionOpenFor: false,
             moreOpen: false,
@@ -52,7 +54,6 @@ export class CustomerStatement extends Component {
             this.state.tags = await this.orm.call(
                 "report.flousflow_accounting.apr__customer_statement_data", "get_partner_tags", []
             );
-            await this.searchPartners();
             await this.loadReport();
         });
     }
@@ -198,11 +199,34 @@ export class CustomerStatement extends Component {
         this.loadReport();
     }
 
+    get partnerFilterLabel() {
+        const count = this.state.selectedPartners.length;
+        return count ? `${_t("Partners")}: ${count}` : _t("Partners");
+    }
+
+    get selectedTags() {
+        return this.state.tags.filter((tag) => this.state.selectedTagIds.includes(tag.id));
+    }
+
+    get tagOptions() {
+        const query = this.state.tagSearch.trim().toLocaleLowerCase();
+        return query ? this.state.tags.filter((tag) => tag.name.toLocaleLowerCase().includes(query)) : [];
+    }
+
     async searchPartners() {
-        this.state.partnerOptions = await this.orm.call(
+        const query = this.state.partnerSearch.trim();
+        const sequence = ++this.state.partnerSearchSequence;
+        if (!query) {
+            this.state.partnerOptions = [];
+            return;
+        }
+        const partners = await this.orm.call(
             "report.flousflow_accounting.apr__customer_statement_data", "search_partners",
-            [this.state.partnerSearch]
+            [query]
         );
+        if (sequence === this.state.partnerSearchSequence && query === this.state.partnerSearch.trim()) {
+            this.state.partnerOptions = partners;
+        }
     }
 
     async addPartner(partner) {
@@ -211,7 +235,8 @@ export class CustomerStatement extends Component {
             await this.loadReport();
         }
         this.state.partnerSearch = "";
-        await this.searchPartners();
+        this.state.partnerOptions = [];
+        this.state.partnerSearchSequence++;
     }
 
     async removePartner(partnerId) {
