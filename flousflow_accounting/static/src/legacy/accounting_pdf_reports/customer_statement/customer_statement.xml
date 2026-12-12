@@ -33,8 +33,8 @@
                                 <div t-att-class="'ff_cs_period_row ' + (this.state.periodType === period ? 'active' : '')">
                                     <button class="ff_cs_period_choice" type="button"
                                             t-on-click="() => this.setPeriod(period)">
-                                        <i t-if="this.state.periodType === period" class="fa fa-check"/>
-                                        <i t-else="" class="fa fa-circle-o text-muted"/>
+                                        <span t-if="this.state.periodType === period" class="ff_cs_period_check">✓</span>
+                                        <span t-else="" class="ff_cs_period_check ff_cs_period_check_empty"/>
                                         <span t-if="period === 'month'">Month</span>
                                         <span t-elif="period === 'quarter'">Quarter</span>
                                         <span t-else="">Fiscal Year</span>
@@ -42,32 +42,32 @@
                                     <button class="btn btn-light btn-sm ff_cs_period_nav" type="button"
                                             t-att-aria-label="'Previous ' + period"
                                             t-on-click="() => this.movePeriod(period, -1)">
-                                        <i class="fa fa-chevron-left"/>
+                                        <span aria-hidden="true">‹</span>
                                     </button>
                                     <span class="text-nowrap text-center ff_cs_period_option_label"
                                           t-out="this.getPeriodOptionLabel(period)"/>
                                     <button class="btn btn-light btn-sm ff_cs_period_nav" type="button"
                                             t-att-aria-label="'Next ' + period"
                                             t-on-click="() => this.movePeriod(period, 1)">
-                                        <i class="fa fa-chevron-right"/>
+                                        <span aria-hidden="true">›</span>
                                     </button>
                                 </div>
                             </t>
                             <div t-att-class="'ff_cs_period_row ff_cs_custom_period_row ' + (this.state.periodType === 'custom' ? 'active' : '')">
                                 <button class="ff_cs_period_choice" type="button"
                                         t-on-click="() => this.setPeriod('custom')">
-                                    <i t-if="this.state.periodType === 'custom'" class="fa fa-check"/>
-                                    <i t-else="" class="fa fa-circle-o text-muted"/>
+                                    <span t-if="this.state.periodType === 'custom'" class="ff_cs_period_check">✓</span>
+                                    <span t-else="" class="ff_cs_period_check ff_cs_period_check_empty"/>
                                     <span>Custom Dates</span>
                                 </button>
-                                <input class="form-control form-control-sm" type="date" aria-label="Start Date"
-                                       t-att-value="this.state.customDateFrom"
-                                       t-on-focus="() => this.setPeriod('custom')"
-                                       t-on-change="(ev) => this.setCustomDate('customDateFrom', ev)"/>
-                                <input class="form-control form-control-sm" type="date" aria-label="End Date"
-                                       t-att-value="this.state.customDateTo"
-                                       t-on-focus="() => this.setPeriod('custom')"
-                                       t-on-change="(ev) => this.setCustomDate('customDateTo', ev)"/>
+                                <t t-if="this.state.periodType === 'custom'">
+                                    <input class="form-control form-control-sm" type="date" aria-label="Start Date"
+                                           t-att-value="this.state.customDateFrom"
+                                           t-on-change="(ev) => this.setCustomDate('customDateFrom', ev)"/>
+                                    <input class="form-control form-control-sm" type="date" aria-label="End Date"
+                                           t-att-value="this.state.customDateTo"
+                                           t-on-change="(ev) => this.setCustomDate('customDateTo', ev)"/>
+                                </t>
                             </div>
                         </div>
                     </div>
