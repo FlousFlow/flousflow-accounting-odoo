@@ -62,10 +62,9 @@
                             <colgroup>
                                 <col style="width: 9%;"/>
                                 <col style="width: 9%;"/>
-                                <col style="width: 31%;"/>
+                                <col style="width: 37%;"/>
+                                <col style="width: 25%;"/>
                                 <col style="width: 20%;"/>
-                                <col style="width: 15.5%;"/>
-                                <col style="width: 15.5%;"/>
                             </colgroup>
                             <thead>
                                 <tr>
@@ -74,18 +73,16 @@
                                     <th>Label</th>
                                     <th>Reference</th>
                                     <th class="text-end">Amount<t t-out="statement['scale_suffix']"/></th>
-                                    <th class="text-end">Amount in Currency</th>
                                 </tr>
                             </thead>
                             <tbody>
                                 <t t-foreach="statement['report_data']['partners']" t-as="statement_partner">
                                     <tr class="fw-bold bg-light">
-                                        <td t-out="statement_partner['name']" colspan="4"/>
+                                        <td t-out="statement_partner['name']" colspan="3"/>
                                         <td class="text-end text-nowrap">
                                             <span t-out="statement_partner['scaled_amount']" t-options="{'widget': 'monetary', 'display_currency': currency}"/>
                                             <t t-out="statement['scale_suffix']"/>
                                         </td>
-                                        <td/>
                                     </tr>
                                     <tr t-foreach="statement_partner['lines']" t-as="line">
                                         <td><span t-if="line['date']" t-out="line['date']" t-options="{'widget': 'date'}"/></td>
@@ -96,16 +93,10 @@
                                             <span t-out="line['scaled_amount']" t-options="{'widget': 'monetary', 'display_currency': currency}"/>
                                             <t t-out="statement['scale_suffix']"/>
                                         </td>
-                                        <td class="text-end text-nowrap">
-                                            <t t-if="line.get('type') != 'opening_balance'">
-                                                <t t-set="line_currency" t-value="env['res.currency'].browse(line['currency_id'])"/>
-                                                <span t-out="line['amount_currency']" t-options="{'widget': 'monetary', 'display_currency': line_currency}"/>
-                                            </t>
-                                        </td>
                                     </tr>
                                 </t>
                                 <tr class="fw-bold border-top">
-                                    <td colspan="4" t-out="report_labels['grand_total']"/>
+                                    <td colspan="3" t-out="report_labels['grand_total']"/>
                                     <td class="text-end text-nowrap">
                                         <span t-out="statement['grand_total']" t-options="{'widget': 'monetary', 'display_currency': currency}"/>
                                         <t t-out="statement['scale_suffix']"/>
