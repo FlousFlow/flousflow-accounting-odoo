@@ -172,31 +172,36 @@
                                     </span>
                                 </th>
                                 <th class="text-end" t-out="this.formatAmount(partner.amount)"/><th/><th/></tr>
-                            <tr t-if="this.isPartnerExpanded(partner.id)" t-foreach="partner.lines" t-as="line" t-key="line.id" class="ff_cs_move_row">
+                            <tr t-if="this.isPartnerExpanded(partner.id)" t-foreach="partner.lines" t-as="line" t-key="line.id" t-att-class="line.type === 'opening_balance' ? 'ff_cs_move_row ff_cs_opening_balance_row' : 'ff_cs_move_row'">
                                 <td>
-                                    <div class="d-flex align-items-center gap-1">
-                                        <button class="btn btn-link p-0" t-att-title="line.reference || line.label"
-                                                t-on-click="() => this.openMove(line.move_id)"
-                                                t-out="line.label"/>
-                                        <div class="dropdown ff_cs_move_actions">
-                                            <button class="btn btn-link btn-sm p-0" type="button"
-                                                    aria-label="Journal entry actions"
-                                                    t-on-click.stop="() => this.toggleMoveAction(line.id)">
-                                                <i class="fa fa-ellipsis-v"/>
-                                            </button>
-                                            <div t-if="this.state.moveActionOpenFor === line.id" class="dropdown-menu show">
-                                                <button class="dropdown-item" type="button"
-                                                        t-on-click="() => this.openMove(line.move_id)">
-                                                    View Journal Entry
+                                    <t t-if="line.type === 'opening_balance'">
+                                        <span t-out="line.label"/>
+                                    </t>
+                                    <t t-else="">
+                                        <div class="d-flex align-items-center gap-1">
+                                            <button class="btn btn-link p-0" t-att-title="line.reference || line.label"
+                                                    t-on-click="() => this.openMove(line.move_id)"
+                                                    t-out="line.label"/>
+                                            <div class="dropdown ff_cs_move_actions">
+                                                <button class="btn btn-link btn-sm p-0" type="button"
+                                                        aria-label="Journal entry actions"
+                                                        t-on-click.stop="() => this.toggleMoveAction(line.id)">
+                                                    <i class="fa fa-ellipsis-v"/>
                                                 </button>
+                                                <div t-if="this.state.moveActionOpenFor === line.id" class="dropdown-menu show">
+                                                    <button class="dropdown-item" type="button"
+                                                            t-on-click="() => this.openMove(line.move_id)">
+                                                        View Journal Entry
+                                                    </button>
+                                                </div>
                                             </div>
                                         </div>
-                                    </div>
+                                    </t>
                                 </td>
-                                <td t-out="this.formatDate(line.date)"/>
-                                <td><t t-out="this.formatDate(line.date_maturity)"/></td>
+                                <td><t t-if="line.type !== 'opening_balance'" t-out="this.formatDate(line.date)"/></td>
+                                <td><t t-if="line.type !== 'opening_balance'" t-out="this.formatDate(line.date_maturity)"/></td>
                                 <td class="text-end" t-out="this.formatAmount(line.amount)"/>
-                                <td class="text-end" t-out="this.formatForeignAmount(line)"/>
+                                <td class="text-end"><t t-if="line.type !== 'opening_balance'" t-out="this.formatForeignAmount(line)"/></td>
                                 <td/>
                             </tr>
                         </tbody>
@@ -225,3 +230,4 @@
         </div>
     </t>
 </templates>
+

@@ -96,9 +96,13 @@ def build_customer_statement_xlsx(data, scopes, scale, company_currency, foreign
                     sheet.write_blank(row, column, None)
             sheet.write_string(row, 4, line.get("reference") or "")
             sheet.write_number(row, 5, line["amount"] / divisor, amount_format)
-            currency_id = line.get("currency_id")
-            sheet.write_number(row, 6, line.get("amount_currency") or 0.0, foreign_format(currency_id))
-            sheet.write_string(row, 7, line.get("currency_name") or "")
+            if line.get("type") == "opening_balance":
+                sheet.write_blank(row, 6, None)
+                sheet.write_blank(row, 7, None)
+            else:
+                currency_id = line.get("currency_id")
+                sheet.write_number(row, 6, line.get("amount_currency") or 0.0, foreign_format(currency_id))
+                sheet.write_string(row, 7, line.get("currency_name") or "")
             row += 1
 
     sheet.merge_range(row, 0, row, 4, "Total", total_format)
@@ -169,3 +173,4 @@ class CustomerStatementExportController(Controller):
             ("Content-Type", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"),
             ("Content-Disposition", content_disposition(filename)),
         ])
+

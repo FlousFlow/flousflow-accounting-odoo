@@ -295,7 +295,7 @@ export class CustomerStatement extends Component {
             name: _t("Journal Items"),
             res_model: "account.move.line",
             views: [[false, "list"], [false, "form"]],
-            domain: [["id", "in", partner.lines.map((line) => line.id)]],
+            domain: [["id", "in", partner.lines.filter((line) => line.type !== "opening_balance").map((line) => line.id)]],
             target: "current",
         });
     }
@@ -371,3 +371,4 @@ export class CustomerStatement extends Component {
 }
 
 registry.category("actions").add("flousflow_accounting.apr__customer_statement", CustomerStatement);
+

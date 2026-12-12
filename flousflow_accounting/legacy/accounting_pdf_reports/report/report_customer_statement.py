@@ -70,22 +70,45 @@ class ReportCustomerStatement(models.AbstractModel):
         if partner_ids:
             partner_ids = self.env['res.partner'].browse(partner_ids).mapped('commercial_partner_id').ids
         partner_tag_ids = self._validated_ids('res.partner.category', partner_tag_ids, _('partner tag'))
-        domain = [
+        base_domain = [
             ('company_id', 'in', companies.ids),
             ('account_id', 'in', list(account_ids)),
             ('partner_id', '!=', False),
-            ('date', '>=', date_from),
-            ('date', '<=', date_to),
             ('display_type', 'not in', ('line_section', 'line_note')),
         ]
         if target_move in ('posted', 'draft'):
-            domain.append(('parent_state', '=', target_move))
+            base_domain.append(('parent_state', '=', target_move))
         else:
-            domain.append(('parent_state', 'in', ('posted', 'draft')))
+            base_domain.append(('parent_state', 'in', ('posted', 'draft')))
         if partner_ids:
-            domain.append(('partner_id.commercial_partner_id', 'in', partner_ids))
+            base_domain.append(('partner_id.commercial_partner_id', 'in', partner_ids))
         if partner_tag_ids:
-            domain.append(('partner_id.commercial_partner_id.category_id', 'in', partner_tag_ids))
+            base_domain.append(('partner_id.commercial_partner_id.category_id', 'in', partner_tag_ids))
+
+        # Aggregate everything before the selected period into one opening
+        # balance per commercial partner. This keeps the detail list scoped to
+        # the requested dates and avoids loading years of historical AMLs.
+        opening_groups = self.env['account.move.line'].read_group(
+            base_domain + [('date', '<', date_from)],
+            ['debit:sum', 'credit:sum'],
+            ['partner_id'],
+            lazy=False,
+        )
+        opening_balances = defaultdict(float)
+        for group in opening_groups:
+            partner_value = group.get('partner_id')
+            if not partner_value:
+                continue
+            partner = self.env['res.partner'].browse(partner_value[0]).commercial_partner_id
+            debit = group.get('debit', group.get('debit_sum', 0.0)) or 0.0
+            credit = group.get('credit', group.get('credit_sum', 0.0)) or 0.0
+            opening_balances[partner.id] += debit - credit
+        opening_balances = defaultdict(float, {
+            partner_id: amount for partner_id, amount in opening_balances.items()
+            if not company.currency_id.is_zero(amount)
+        })
+
+        domain = base_domain + [('date', '>=', date_from), ('date', '<=', date_to)]
 
         move_lines = self.env['account.move.line'].search(domain, order='date, move_id, id')
         if len(move_lines) > 10000:
@@ -94,7 +117,7 @@ class ReportCustomerStatement(models.AbstractModel):
             ))
 
         grouped = defaultdict(list)
-        partner_totals = defaultdict(float)
+        partner_totals = defaultdict(float, opening_balances)
         for line in move_lines:
             partner = line.partner_id.commercial_partner_id
             # Keep the accounting sign (debit minus credit), matching Enterprise:
@@ -119,7 +142,24 @@ class ReportCustomerStatement(models.AbstractModel):
                 'currency_symbol': line.currency_id.symbol,
             })
 
-        partners = self.env['res.partner'].browse(list(grouped))
+        currency = company.currency_id
+        for partner_id, opening_amount in opening_balances.items():
+            grouped[partner_id].insert(0, {
+                'id': f'opening-{partner_id}',
+                'type': 'opening_balance',
+                'move_id': False,
+                'date': False,
+                'date_maturity': False,
+                'label': _('Opening Balance'),
+                'reference': False,
+                'amount': opening_amount,
+                'amount_currency': False,
+                'currency_id': currency.id,
+                'currency_name': currency.name,
+                'currency_symbol': currency.symbol,
+            })
+
+        partners = self.env['res.partner'].browse(set(grouped) | set(opening_balances))
         partners = partners.sorted(lambda partner: (partner.name or '').casefold())
         draft_count = 0
         if target_move == 'posted':
@@ -145,7 +185,7 @@ class ReportCustomerStatement(models.AbstractModel):
                 'amount': partner_totals[partner.id],
                 'lines': grouped[partner.id],
             } for partner in partners],
-            'line_count': len(move_lines),
+            'line_count': len(move_lines) + len(opening_balances),
         }
 
     @api.model
@@ -287,3 +327,4 @@ class ReportInteractiveCustomerStatement(models.AbstractModel):
             'statements': statements,
             'currency': self.env.company.currency_id,
         }
+

@@ -49,8 +49,8 @@
                                 </thead>
                                 <tbody>
                                     <tr t-foreach="statement_partner['lines']" t-as="line">
-                                        <td><span t-out="line['date']" t-options="{'widget': 'date'}"/></td>
-                                        <td><span t-out="line['date_maturity']" t-options="{'widget': 'date'}"/></td>
+                                        <td><span t-if="line['date']" t-out="line['date']" t-options="{'widget': 'date'}"/></td>
+                                        <td><span t-if="line['date_maturity']" t-out="line['date_maturity']" t-options="{'widget': 'date'}"/></td>
                                         <td t-out="line['label']"/>
                                         <td t-out="line['reference']"/>
                                         <td class="text-end text-nowrap">
@@ -58,8 +58,10 @@
                                             <t t-out="statement['scale_suffix']"/>
                                         </td>
                                         <td class="text-end text-nowrap">
-                                            <t t-set="line_currency" t-value="env['res.currency'].browse(line['currency_id'])"/>
-                                            <span t-out="line['amount_currency']" t-options="{'widget': 'monetary', 'display_currency': line_currency}"/>
+                                            <t t-if="line.get('type') != 'opening_balance'">
+                                                <t t-set="line_currency" t-value="env['res.currency'].browse(line['currency_id'])"/>
+                                                <span t-out="line['amount_currency']" t-options="{'widget': 'monetary', 'display_currency': line_currency}"/>
+                                            </t>
                                         </td>
                                     </tr>
                                     <tr class="fw-bold border-top">
@@ -98,3 +100,4 @@
         </field>
     </record>
 </odoo>
+

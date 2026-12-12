@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 {'name': 'FlousFlow Accounting',
- 'version': '20.0.1.0.108',
+ 'version': '20.0.1.0.109',
  'category': 'Accounting',
  'summary': 'Odoo 20 accounting suite with reports, payments, assets, budgets and reconciliation.',
  'description': 'FlousFlow accounting features consolidated from the 20.0 source addons. Spreadsheet dashboards '
@@ -292,3 +292,4 @@
  'auto_install': False,
  'pre_init_hook': 'pre_init_hook',
  'post_init_hook': 'post_init_hook'}
+
