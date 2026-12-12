@@ -78,7 +78,7 @@
                             <tbody>
                                 <t t-foreach="statement['report_data']['partners']" t-as="statement_partner">
                                     <tr class="fw-bold bg-light">
-                                        <td t-out="statement_partner['name']" colspan="3"/>
+                                        <td t-out="statement_partner['name']" colspan="4"/>
                                         <td class="text-end text-nowrap">
                                             <span t-out="statement_partner['scaled_amount']" t-options="{'widget': 'monetary', 'display_currency': currency}"/>
                                             <t t-out="statement['scale_suffix']"/>
@@ -96,7 +96,7 @@
                                     </tr>
                                 </t>
                                 <tr class="fw-bold border-top">
-                                    <td colspan="3" t-out="report_labels['grand_total']"/>
+                                    <td colspan="4" t-out="report_labels['grand_total']"/>
                                     <td class="text-end text-nowrap">
                                         <span t-out="statement['grand_total']" t-options="{'widget': 'monetary', 'display_currency': currency}"/>
                                         <t t-out="statement['scale_suffix']"/>
