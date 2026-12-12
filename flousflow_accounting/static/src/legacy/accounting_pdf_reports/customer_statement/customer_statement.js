@@ -28,9 +28,7 @@ export class CustomerStatement extends Component {
             dateTo: "",
             customDateFrom: serializeDate(previousMonth.startOf("month")),
             customDateTo: serializeDate(previousMonth.endOf("month")),
-            periodOpen: false,
-            filterOpen: false,
-            partnerFilterOpen: false,
+            toolbarDropdownOpen: null,
             infoOpenFor: false,
             targetMove: "posted",
             accountScopes: ["receivable", "payable"],
@@ -41,7 +39,6 @@ export class CustomerStatement extends Component {
             selectedTagIds: [],
             moveActionOpenFor: false,
             moreOpen: false,
-            settingsOpen: false,
             scale: "unit",
             loading: true,
             partners: [],
@@ -58,6 +55,14 @@ export class CustomerStatement extends Component {
             await this.searchPartners();
             await this.loadReport();
         });
+    }
+
+    toggleToolbarDropdown(name) {
+        this.state.toolbarDropdownOpen = this.state.toolbarDropdownOpen === name ? null : name;
+    }
+
+    isToolbarDropdownOpen(name) {
+        return this.state.toolbarDropdownOpen === name;
     }
 
     get periodLabel() {
@@ -223,6 +228,7 @@ export class CustomerStatement extends Component {
 
     async setTargetMove(targetMove) {
         this.state.targetMove = targetMove;
+        this.state.toolbarDropdownOpen = null;
         await this.loadReport();
     }
 
@@ -340,7 +346,7 @@ export class CustomerStatement extends Component {
             target_move: this.state.targetMove,
             scale: this.state.scale,
         });
-        this.state.settingsOpen = false;
+        this.state.toolbarDropdownOpen = null;
         return this.action.doAction({
             type: "ir.actions.act_url",
             url: `/accounting_pdf_reports/customer_statement/export?${params.toString()}`,
