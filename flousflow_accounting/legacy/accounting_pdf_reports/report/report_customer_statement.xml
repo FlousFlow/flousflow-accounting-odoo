@@ -44,7 +44,7 @@
                 <t t-call="flousflow_accounting.apr__customer_statement_external_layout">
                     <div class="page o_om_report">
                         <t t-call="flousflow_accounting.apr__report_style"/>
-                        <h2 t-out="statement['report_title']"/>
+                        <h2 class="ff_customer_statement_title" t-att-dir="'rtl' if env.user.lang and env.user.lang.startswith('ar') else 'ltr'" t-out="statement['report_title']"/>
                         <div class="ff_customer_statement_period mb-3">
                             <strong t-out="report_labels['period']"/>
                             <span class="ms-2">
@@ -54,6 +54,8 @@
                             </span>
                         </div>
                         <style>
+                            .ff_customer_statement_title[dir="rtl"] { text-align: right; }
+                            .ff_customer_statement_title[dir="ltr"] { text-align: left; }
                             .ff_customer_statement_pdf_table { table-layout: fixed; width: 100%; }
                             .ff_customer_statement_pdf_table th {
                                 white-space: normal !important;
