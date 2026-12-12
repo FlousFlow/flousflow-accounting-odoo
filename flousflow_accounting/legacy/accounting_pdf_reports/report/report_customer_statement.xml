@@ -88,7 +88,7 @@
                                         <td><span t-if="line['date']" t-out="line['date']" t-options="{'widget': 'date'}"/></td>
                                         <td><span t-if="line['date_maturity']" t-out="line['date_maturity']" t-options="{'widget': 'date'}"/></td>
                                         <td t-out="line['label']"/>
-                                        <td t-out="line['reference']"/>
+                                        <td><span t-out="line['reference'] or ''"/></td>
                                         <td class="text-end text-nowrap">
                                             <span t-out="line['scaled_amount']" t-options="{'widget': 'monetary', 'display_currency': currency}"/>
                                             <t t-out="statement['scale_suffix']"/>
