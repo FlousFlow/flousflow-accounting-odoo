@@ -6,7 +6,7 @@ import { useService } from "@web/core/utils/hooks";
 import { formatMonetary } from "@web/views/fields/formatters";
 import { standardActionServiceProps } from "@web/webclient/actions/action_plugin";
 import { deserializeDate, serializeDate } from "@web/core/l10n/dates";
-import { Component, onWillStart, proxy, useProps } from "@odoo/owl";
+import { Component, onMounted, onWillStart, onWillUnmount, proxy, useProps } from "@odoo/owl";
 
 const { DateTime } = luxon;
 
@@ -50,6 +50,21 @@ export class CustomerStatement extends Component {
             companyName: "",
             currencyId: false,
         });
+        this.handleOutsideToolbarClick = (event) => {
+            if (!this.state.toolbarDropdownOpen || !(event.target instanceof Element)) {
+                return;
+            }
+            if (event.target.closest(".ff_cs_toolbar .dropdown-menu.show")) {
+                return;
+            }
+            if (event.target.closest(".ff_cs_toolbar .dropdown > button")) {
+                return;
+            }
+            this.state.toolbarDropdownOpen = null;
+        };
+        onMounted(() => document.addEventListener("click", this.handleOutsideToolbarClick));
+        onWillUnmount(() => document.removeEventListener("click", this.handleOutsideToolbarClick));
+
         onWillStart(async () => {
             this.state.tags = await this.orm.call(
                 "report.flousflow_accounting.apr__customer_statement_data", "get_partner_tags", []
