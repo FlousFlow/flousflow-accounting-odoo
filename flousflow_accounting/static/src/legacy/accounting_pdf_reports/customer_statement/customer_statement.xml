@@ -7,18 +7,9 @@
                     <i class="fa fa-print me-1"/> Print
                 </button>
                 <h2 class="ff_cs_title" t-out="this.reportTitle"/>
-                <div class="dropdown ff_cs_more">
-                    <button class="btn btn-link" type="button" title="More" aria-label="More"
-                            t-att-aria-expanded="this.state.moreOpen"
-                            t-on-click="() => this.state.moreOpen = !this.state.moreOpen">
-                        <i class="fa fa-ellipsis-v"/>
-                    </button>
-                    <div t-if="this.state.moreOpen" class="dropdown-menu show">
-                        <button class="dropdown-item" type="button" t-on-click="this.sendReport">
-                            <i class="fa fa-envelope-o me-2"/>Send
-                        </button>
-                    </div>
-                </div>
+                <button class="btn btn-secondary" type="button" t-on-click="this.sendReport">
+                    <i class="fa fa-envelope-o me-1"/>Send
+                </button>
                 <div class="dropdown ff_cs_settings">
                     <button class="btn btn-link" type="button" title="Report options" aria-label="Report options"
                             t-att-aria-expanded="this.state.settingsOpen"
@@ -171,7 +162,8 @@
                                                 t-on-click="() => this.openPartnerJournalItems(partner)">Journal Items</button>
                                     </span>
                                 </th>
-                                <th class="text-end" t-out="this.formatAmount(partner.amount)"/><th/><th/></tr>
+                                <th class="text-end" t-if="!this.isPartnerExpanded(partner.id)" t-out="this.formatAmount(partner.amount)"/>
+                                <th t-else=""/><th/><th/></tr>
                             <tr t-if="this.isPartnerExpanded(partner.id)" t-foreach="partner.lines" t-as="line" t-key="line.id" t-att-class="line.type === 'opening_balance' ? 'ff_cs_move_row ff_cs_opening_balance_row' : 'ff_cs_move_row'">
                                 <td>
                                     <t t-if="line.type === 'opening_balance'">
@@ -203,6 +195,10 @@
                                 <td class="text-end" t-out="this.formatAmount(line.amount)"/>
                                 <td class="text-end"><t t-if="line.type !== 'opening_balance'" t-out="this.formatForeignAmount(line)"/></td>
                                 <td/>
+                            </tr>
+                            <tr t-if="this.isPartnerExpanded(partner.id)" class="ff_cs_partner_total_row">
+                                <th colspan="3">Total <t t-out="partner.name"/></th>
+                                <th class="text-end" t-out="this.formatAmount(partner.amount)"/><th/><th/>
                             </tr>
                         </tbody>
                         <tfoot t-if="this.state.lineCount"><tr class="fw-bold ff_cs_total_row">
