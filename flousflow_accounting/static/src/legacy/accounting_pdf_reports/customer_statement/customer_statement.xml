@@ -155,6 +155,12 @@
                                         <i t-att-class="this.isPartnerExpanded(partner.id) ? 'fa fa-caret-down' : 'fa fa-caret-right'"/>
                                     </button>
                                     <span t-out="partner.name"/>
+                                    <button class="btn btn-link p-0 mx-1 ff_cs_partner_toggle" type="button"
+                                            t-att-aria-expanded="this.isPartnerExpanded(partner.id)"
+                                            t-att-aria-label="this.isPartnerExpanded(partner.id) ? 'Collapse partner' : 'Expand partner'"
+                                            t-on-click="() => this.togglePartner(partner.id)">
+                                        <span aria-hidden="true" t-out="this.isPartnerExpanded(partner.id) ? '▾' : '▸'"/>
+                                    </button>
                                     <span class="ff_cs_partner_controls ms-3">
                                         <button class="btn btn-link btn-sm" type="button"
                                                 t-on-click="() => this.openPartner(partner.id)">Partner</button>
