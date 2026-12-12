@@ -175,7 +175,7 @@
                             <tr t-if="this.isPartnerExpanded(partner.id)" t-foreach="partner.lines" t-as="line" t-key="line.id" t-att-class="line.type === 'opening_balance' ? 'ff_cs_move_row ff_cs_opening_balance_row' : 'ff_cs_move_row'">
                                 <td>
                                     <t t-if="line.type === 'opening_balance'">
-                                        <span t-out="line.label"/>
+                                        <span t-out="this.openingBalanceLabel"/>
                                     </t>
                                     <t t-else="">
                                         <div class="d-flex align-items-center gap-1">

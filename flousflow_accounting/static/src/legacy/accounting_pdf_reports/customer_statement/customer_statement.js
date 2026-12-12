@@ -112,6 +112,10 @@ export class CustomerStatement extends Component {
         return _t("Customer / Vendor Statement");
     }
 
+    get openingBalanceLabel() {
+        return _t("Opening Balance");
+    }
+
     async loadReport() {
         this.state.loading = true;
         try {
