@@ -11,21 +11,6 @@
     </record>
 
     <template id="apr__customer_statement_external_layout">
-        <div t-attf-class="o_company_#{company.id}_layout ff_customer_statement_letterhead"
-             style="font-size: 10px; line-height: 1.25; border: 0 !important; margin-bottom: 8mm;">
-            <table class="table-borderless w-100" style="width: 100%; border: 0; border-collapse: collapse;">
-                <tr style="border: 0;">
-                    <td t-if="company.logo" class="align-top pe-3"
-                        style="width: 25%; border: 0; padding: 0 12px 0 0;">
-                        <img t-att-src="image_data_uri(company.logo)" alt="Logo"
-                             style="max-width: 32mm; max-height: 22mm; object-fit: contain;"/>
-                    </td>
-                    <td class="align-top text-start w-100" style="border: 0; padding: 0;">
-                        <t t-call="web.company_address_list"/>
-                    </td>
-                </tr>
-            </table>
-        </div>
         <t t-call="web.external_layout_body" snail_mail_compatible="True">
             <t t-out="0"/>
         </t>
@@ -43,6 +28,14 @@
                 <t t-set="company" t-value="env['res.company'].browse(statement['report_data']['company_id']).sudo()"/>
                 <t t-call="flousflow_accounting.apr__customer_statement_external_layout">
                     <div class="page o_om_report">
+                        <div class="ff_customer_statement_brand" style="display: table; width: 100%; margin-bottom: 8mm; font-size: 10px; line-height: 1.25; direction: ltr;">
+                            <div t-if="company.logo" style="display: table-cell; width: 25%; vertical-align: top; padding-right: 12px;">
+                                <img t-att-src="image_data_uri(company.logo)" alt="Logo" style="max-width: 32mm; max-height: 22mm; object-fit: contain;"/>
+                            </div>
+                            <div style="display: table-cell; width: 75%; vertical-align: top; text-align: left;">
+                                <t t-call="web.company_address_list"/>
+                            </div>
+                        </div>
                         <t t-call="flousflow_accounting.apr__report_style"/>
                         <h2 class="ff_customer_statement_title" t-att-dir="'rtl' if env.user.lang and env.user.lang.startswith('ar') else 'ltr'" t-out="statement['report_title']"/>
                         <div class="ff_customer_statement_period mb-3">
