@@ -30,28 +30,43 @@
                         </button>
                         <div t-if="this.isToolbarDropdownOpen('period')" class="dropdown-menu show p-2 ff_cs_period_menu">
                             <t t-foreach="['month', 'quarter', 'fiscal_year']" t-as="period" t-key="period">
-                                <div class="d-flex align-items-center gap-1">
-                                    <button t-att-class="'dropdown-item ' + (this.state.periodType === period ? 'active' : '')"
+                                <div t-att-class="'ff_cs_period_row ' + (this.state.periodType === period ? 'active' : '')">
+                                    <button class="ff_cs_period_choice" type="button"
                                             t-on-click="() => this.setPeriod(period)">
-                                        <t t-if="period === 'month'">Month</t>
-                                        <t t-elif="period === 'quarter'">Quarter</t>
-                                        <t t-else="">Fiscal Year</t>
+                                        <i t-if="this.state.periodType === period" class="fa fa-check"/>
+                                        <i t-else="" class="fa fa-circle-o text-muted"/>
+                                        <span t-if="period === 'month'">Month</span>
+                                        <span t-elif="period === 'quarter'">Quarter</span>
+                                        <span t-else="">Fiscal Year</span>
                                     </button>
-                                    <button class="btn btn-light btn-sm" t-att-aria-label="'Previous ' + period"
-                                            t-on-click="() => this.movePeriod(period, -1)"><i class="fa fa-chevron-left"/></button>
-                                    <span class="text-nowrap text-center ff_cs_period_option_label" t-out="this.getPeriodOptionLabel(period)"/>
-                                    <button class="btn btn-light btn-sm" t-att-aria-label="'Next ' + period"
-                                            t-on-click="() => this.movePeriod(period, 1)"><i class="fa fa-chevron-right"/></button>
+                                    <button class="btn btn-light btn-sm ff_cs_period_nav" type="button"
+                                            t-att-aria-label="'Previous ' + period"
+                                            t-on-click="() => this.movePeriod(period, -1)">
+                                        <i class="fa fa-chevron-left"/>
+                                    </button>
+                                    <span class="text-nowrap text-center ff_cs_period_option_label"
+                                          t-out="this.getPeriodOptionLabel(period)"/>
+                                    <button class="btn btn-light btn-sm ff_cs_period_nav" type="button"
+                                            t-att-aria-label="'Next ' + period"
+                                            t-on-click="() => this.movePeriod(period, 1)">
+                                        <i class="fa fa-chevron-right"/>
+                                    </button>
                                 </div>
                             </t>
-                            <button t-att-class="'dropdown-item ' + (this.state.periodType === 'custom' ? 'active' : '')"
-                                    t-on-click="() => this.setPeriod('custom')">Custom Dates</button>
-                            <div t-if="this.state.periodType === 'custom'" class="d-flex gap-2 p-2">
+                            <div t-att-class="'ff_cs_period_row ff_cs_custom_period_row ' + (this.state.periodType === 'custom' ? 'active' : '')">
+                                <button class="ff_cs_period_choice" type="button"
+                                        t-on-click="() => this.setPeriod('custom')">
+                                    <i t-if="this.state.periodType === 'custom'" class="fa fa-check"/>
+                                    <i t-else="" class="fa fa-circle-o text-muted"/>
+                                    <span>Custom Dates</span>
+                                </button>
                                 <input class="form-control form-control-sm" type="date" aria-label="Start Date"
                                        t-att-value="this.state.customDateFrom"
+                                       t-on-focus="() => this.setPeriod('custom')"
                                        t-on-change="(ev) => this.setCustomDate('customDateFrom', ev)"/>
                                 <input class="form-control form-control-sm" type="date" aria-label="End Date"
                                        t-att-value="this.state.customDateTo"
+                                       t-on-focus="() => this.setPeriod('custom')"
                                        t-on-change="(ev) => this.setCustomDate('customDateTo', ev)"/>
                             </div>
                         </div>
@@ -71,25 +86,59 @@
                     </div>
                     <div class="dropdown ff_cs_partner_picker">
                         <button class="btn btn-outline-secondary dropdown-toggle" type="button"
+                                t-att-aria-expanded="this.isToolbarDropdownOpen('partners')"
                                 t-on-click="() => this.toggleToolbarDropdown('partners')">
-                            <i class="fa fa-users me-1"/> Partners
+                            <i class="fa fa-users me-1"/><t t-out="this.partnerFilterLabel"/>
                         </button>
                         <div t-if="this.isToolbarDropdownOpen('partners')" class="dropdown-menu show p-2 ff_cs_partner_menu">
-                            <input class="form-control form-control-sm mb-2" type="search" placeholder="Search partners"
+                            <div t-if="this.state.selectedPartners.length" class="ff_cs_selected_options">
+                                <span t-foreach="this.state.selectedPartners" t-as="partner" t-key="partner.id"
+                                      class="badge rounded-pill text-bg-secondary">
+                                    <t t-out="partner.name"/>
+                                    <button type="button" class="btn-close btn-close-white ms-1" aria-label="Remove partner"
+                                            t-on-click="() => this.removePartner(partner.id)"/>
+                                </span>
+                            </div>
+                            <div t-if="this.state.selectedTagIds.length" class="ff_cs_selected_options">
+                                <span t-foreach="this.selectedTags"
+                                      t-as="tag" t-key="tag.id" class="badge rounded-pill text-bg-light">
+                                    <t t-out="tag.name"/>
+                                    <button type="button" class="btn-close ms-1" aria-label="Remove tag"
+                                            t-on-click="() => this.toggleTag(tag.id)"/>
+                                </span>
+                            </div>
+                            <label class="small text-muted mb-1" for="ff_cs_partner_search">Partners</label>
+                            <input id="ff_cs_partner_search" class="form-control form-control-sm mb-2" type="search"
+                                   placeholder="Search partners" autocomplete="off"
                                    t-att-value="this.state.partnerSearch"
                                    t-on-input="(ev) => { this.state.partnerSearch = ev.target.value; this.searchPartners(); }"
                                    t-on-click="(ev) => ev.stopPropagation()"/>
-                            <button t-foreach="this.state.partnerOptions" t-as="partner" t-key="partner.id"
-                                    class="dropdown-item" type="button" t-on-click="() => this.addPartner(partner)"
-                                    t-out="partner.name"/>
-                            <div t-if="!this.state.partnerOptions.length" class="dropdown-item-text text-muted">No partners found</div>
+                            <div t-if="this.state.partnerSearch.trim() &amp;&amp; this.state.partnerOptions.length"
+                                 class="ff_cs_partner_results">
+                                <button t-foreach="this.state.partnerOptions" t-as="partner" t-key="partner.id"
+                                        class="dropdown-item" type="button" t-on-click="() => this.addPartner(partner)"
+                                        t-out="partner.name"/>
+                            </div>
+                            <div t-elif="this.state.partnerSearch.trim()" class="dropdown-item-text text-muted">
+                                No partners found
+                            </div>
                             <div class="dropdown-divider"/>
-                            <div class="small text-muted mb-1">Tags</div>
-                            <label class="form-check" t-foreach="this.state.tags" t-as="tag" t-key="tag.id">
-                                <input class="form-check-input" type="checkbox" t-att-checked="this.state.selectedTagIds.includes(tag.id)"
-                                       t-on-change="() => this.toggleTag(tag.id)"/>
-                                <span class="form-check-label" t-out="tag.name"/>
-                            </label>
+                            <label class="small text-muted mb-1" for="ff_cs_tag_search">Tags</label>
+                            <input id="ff_cs_tag_search" class="form-control form-control-sm mb-2" type="search"
+                                   placeholder="Search tags" autocomplete="off"
+                                   t-att-value="this.state.tagSearch"
+                                   t-on-input="(ev) => this.state.tagSearch = ev.target.value"
+                                   t-on-click="(ev) => ev.stopPropagation()"/>
+                            <div t-if="this.tagOptions.length" class="ff_cs_partner_results">
+                                <label class="form-check" t-foreach="this.tagOptions" t-as="tag" t-key="tag.id">
+                                    <input class="form-check-input" type="checkbox" t-att-checked="this.state.selectedTagIds.includes(tag.id)"
+                                           t-on-change="() => this.toggleTag(tag.id)"/>
+                                    <span class="form-check-label" t-out="tag.name"/>
+                                </label>
+                            </div>
+                            <div t-elif="this.state.tagSearch.trim()" class="dropdown-item-text text-muted">
+                                No tags found
+                            </div>
                         </div>
                     </div>
                     <div class="dropdown">
@@ -117,13 +166,7 @@
                      class="alert alert-info mb-2" role="status">
                     There are unposted Journal Entries prior to or included in this period.
                 </div>
-                <div t-if="this.state.selectedPartners.length" class="ff_cs_selected_partners">
-                    <span t-foreach="this.state.selectedPartners" t-as="partner" t-key="partner.id" class="badge rounded-pill text-bg-secondary">
-                        <t t-out="partner.name"/>
-                        <button type="button" class="btn-close btn-close-white ms-1" aria-label="Remove partner"
-                                t-on-click="() => this.removePartner(partner.id)"/>
-                    </span>
-                </div>
+
                 <div t-if="this.state.loading" class="text-center p-5"><i class="fa fa-spinner fa-spin me-2"/>Loading…</div>
                 <div t-else="" class="ff_cs_table_wrap">
                     <table class="table table-hover ff_cs_table">
