@@ -44,10 +44,12 @@
         background: transparent;
         border: 0;
     }
-    .ff_cs_period_choice .fa-check { color: var(--o-brand-primary, #714b67); }
-    .ff_cs_period_nav { width: 2rem; padding: .25rem; }
+    .ff_cs_period_check { display: inline-flex; align-items: center; justify-content: center; width: 1rem; height: 1rem; color: var(--o-brand-primary, #714b67); font-weight: 700; }
+    .ff_cs_period_check_empty { visibility: hidden; }
+    .ff_cs_period_nav { width: 2rem; padding: .25rem; font-size: 1.2rem; line-height: 1; }
     .ff_cs_period_option_label { min-width: 6rem; }
-    .ff_cs_custom_period_row { grid-template-columns: minmax(7.25rem, 1.2fr) minmax(7rem, 1fr) minmax(7rem, 1fr); }
+    .ff_cs_custom_period_row:not(.active) { grid-template-columns: 1fr; }
+    .ff_cs_custom_period_row.active { grid-template-columns: minmax(7.25rem, 1.2fr) minmax(7rem, 1fr) minmax(7rem, 1fr); }
     .ff_cs_custom_period_row input { min-width: 0; }
     .ff_cs_account_menu { min-width: 16rem; max-height: 22rem; overflow-y: auto; }
     .ff_cs_partner_picker { min-width: 0; }
