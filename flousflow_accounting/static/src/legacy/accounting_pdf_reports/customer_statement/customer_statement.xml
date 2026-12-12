@@ -12,11 +12,11 @@
                 <h2 class="ff_cs_title" t-out="this.reportTitle"/>
                 <div class="dropdown ff_cs_settings">
                     <button class="btn btn-link" type="button" title="Report options" aria-label="Report options"
-                            t-att-aria-expanded="this.state.settingsOpen"
-                            t-on-click="() => this.state.settingsOpen = !this.state.settingsOpen">
+                            t-att-aria-expanded="this.isToolbarDropdownOpen('settings')"
+                            t-on-click="() => this.isToolbarDropdownOpen('settings') = !this.isToolbarDropdownOpen('settings')">
                         <i class="fa fa-cog"/>
                     </button>
-                    <div t-if="this.state.settingsOpen" class="dropdown-menu show">
+                    <div t-if="this.isToolbarDropdownOpen('settings')" class="dropdown-menu show">
                         <button class="dropdown-item" type="button" t-on-click="this.exportXlsx">
                             <i class="fa fa-file-excel-o me-2"/>XLSX
                         </button>
@@ -25,10 +25,10 @@
                 <div class="ff_cs_filters">
                     <div class="dropdown">
                         <button class="btn btn-outline-secondary dropdown-toggle" type="button"
-                                t-on-click="() => this.state.periodOpen = !this.state.periodOpen">
+                                t-on-click="() => this.isToolbarDropdownOpen('period') = !this.isToolbarDropdownOpen('period')">
                             <i class="fa fa-calendar me-1"/><t t-out="this.periodLabel"/>
                         </button>
-                        <div t-if="this.state.periodOpen" class="dropdown-menu show p-2 ff_cs_period_menu">
+                        <div t-if="this.isToolbarDropdownOpen('period')" class="dropdown-menu show p-2 ff_cs_period_menu">
                             <t t-foreach="['month', 'quarter', 'fiscal_year']" t-as="period" t-key="period">
                                 <div class="d-flex align-items-center gap-1">
                                     <button t-att-class="'dropdown-item ' + (this.state.periodType === period ? 'active' : '')"
@@ -58,10 +58,10 @@
                     </div>
                     <div class="dropdown">
                         <button class="btn btn-outline-secondary dropdown-toggle" type="button"
-                                t-on-click="() => this.state.filterOpen = !this.state.filterOpen">
+                                t-on-click="() => this.isToolbarDropdownOpen('scope') = !this.isToolbarDropdownOpen('scope')">
                             <i class="fa fa-user me-1"/><t t-out="this.accountScopeLabel"/>
                         </button>
-                        <div t-if="this.state.filterOpen" class="dropdown-menu show p-3 ff_cs_account_menu">
+                        <div t-if="this.isToolbarDropdownOpen('scope')" class="dropdown-menu show p-3 ff_cs_account_menu">
                             <div class="form-check" t-foreach="this.accountScopeOptions" t-as="scope" t-key="scope[0]">
                                 <input class="form-check-input" type="checkbox" t-att-checked="this.state.accountScopes.includes(scope[0])"
                                        t-on-change="() => this.toggleAccountScope(scope[0])"/>
@@ -71,10 +71,10 @@
                     </div>
                     <div class="dropdown ff_cs_partner_picker">
                         <button class="btn btn-outline-secondary dropdown-toggle" type="button"
-                                t-on-click="() => this.state.partnerFilterOpen = !this.state.partnerFilterOpen">
+                                t-on-click="() => this.isToolbarDropdownOpen('partners') = !this.isToolbarDropdownOpen('partners')">
                             <i class="fa fa-users me-1"/> Partners
                         </button>
-                        <div t-if="this.state.partnerFilterOpen" class="dropdown-menu show p-2 ff_cs_partner_menu">
+                        <div t-if="this.isToolbarDropdownOpen('partners')" class="dropdown-menu show p-2 ff_cs_partner_menu">
                             <input class="form-control form-control-sm mb-2" type="search" placeholder="Search partners"
                                    t-att-value="this.state.partnerSearch"
                                    t-on-input="(ev) => { this.state.partnerSearch = ev.target.value; this.searchPartners(); }"
@@ -93,11 +93,13 @@
                         </div>
                     </div>
                     <div class="dropdown">
-                        <button class="btn btn-outline-secondary dropdown-toggle" type="button" data-bs-toggle="dropdown">
+                        <button class="btn btn-outline-secondary dropdown-toggle" type="button"
+                                t-att-aria-expanded="this.isToolbarDropdownOpen('moves')"
+                                t-on-click="() => this.toggleToolbarDropdown('moves')">
                             <i class="fa fa-sliders me-1"/><t t-if="this.state.targetMove === 'posted'">Posted Entries</t>
                             <t t-elif="this.state.targetMove === 'draft'">Draft Entries</t><t t-else="">All Entries</t>
                         </button>
-                        <div class="dropdown-menu">
+                        <div t-if="this.isToolbarDropdownOpen('moves')" class="dropdown-menu show">
                             <button t-foreach="[['posted', 'Posted Entries'], ['draft', 'Draft Entries'], ['all', 'All Entries']]"
                                     t-as="option" t-key="option[0]" class="dropdown-item" type="button"
                                     t-on-click="() => this.setTargetMove(option[0])" t-out="option[1]"/>
