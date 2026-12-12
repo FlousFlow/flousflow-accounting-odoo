@@ -27,6 +27,7 @@
     .ff_cs_table th, .ff_cs_table td { white-space: nowrap; }
     .ff_cs_report_row { background: transparent; }
     .ff_cs_partner_row { border-top: 2px solid var(--border-color, #d8dde3); background: var(--o-gray-100, rgba(127,127,127,.12)); }
+    .ff_cs_partner_total_row { border-top: 1px solid var(--border-color, #d8dde3); font-weight: 600; background: var(--o-view-background-color, transparent); }
     .ff_cs_info_cell { position: relative; width: 2.5rem; text-align: center; }
     .ff_cs_info_button { color: #87909a; padding: 0 .25rem; }
     .ff_cs_info_popover {
