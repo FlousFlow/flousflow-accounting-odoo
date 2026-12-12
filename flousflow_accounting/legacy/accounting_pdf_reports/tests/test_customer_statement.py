@@ -144,3 +144,40 @@ class TestInteractiveCustomerStatement(AccountTestInvoicingCommon):
         composer = self.env['mail.compose.message'].with_context(context).create({})
         self.assertTrue(composer.attachment_ids)
         self.assertIn(invoice.name.encode(), bytes(composer.attachment_ids[0].raw))
+
+    def test_bulk_print_renders_all_selected_partners_in_one_report(self):
+        first_invoice = self.init_invoice(
+            'out_invoice', partner=self.partner_a, amounts=[80.0], taxes=[],
+            invoice_date='2025-02-15', post=True,
+        )
+        second_invoice = self.init_invoice(
+            'out_invoice', partner=self.partner_b, amounts=[120.0], taxes=[],
+            invoice_date='2025-02-16', post=True,
+        )
+        filters = {
+            'period_type': 'custom',
+            'custom_date_from': '2025-02-01',
+            'custom_date_to': '2025-02-28',
+            'account_scopes': ['receivable'],
+            'partner_ids': [
+                self.partner_a.commercial_partner_id.id,
+                self.partner_b.commercial_partner_id.id,
+            ],
+            'partner_tag_ids': [],
+            'target_move': 'posted',
+            'scale': 'unit',
+        }
+        report = self.env['report.flousflow_accounting.apr__customer_statement_data']
+        action = report.get_print_action(filters)
+        recipient_ids = action['context']['active_ids']
+        self.assertEqual(len(recipient_ids), 1)
+        recipient = self.env['account.common.report'].browse(recipient_ids)
+        self.assertTrue(recipient.customer_statement_filters['print_all_partners'])
+
+        html, _report_type = self.env['ir.actions.report']._render_qweb_html(
+            action['report_name'], recipient_ids,
+        )
+        self.assertIn(first_invoice.name.encode(), html)
+        self.assertIn(second_invoice.name.encode(), html)
+        self.assertIn(b'Grand Total', html)
+

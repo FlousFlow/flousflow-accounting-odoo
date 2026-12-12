@@ -21,11 +21,23 @@ REPORT_FILTER_KEYS = (
     'period_type', 'period_anchor', 'custom_date_from', 'custom_date_to',
     'account_scopes', 'partner_ids', 'partner_tag_ids', 'target_move',
 )
+STATEMENT_ARABIC_LABELS = {
+    'Company': 'الشركة',
+    'Period': 'الفترة',
+    'Grand Total': 'الإجمالي العام',
+    'Opening Balance': 'الرصيد الافتتاحي',
+}
 
 
 class ReportCustomerStatement(models.AbstractModel):
     _name = 'report.flousflow_accounting.apr__customer_statement_data'
     _description = 'Interactive Customer and Vendor Statement Data'
+
+    @api.model
+    def _statement_label(self, source):
+        if (self.env.lang or '').startswith('ar'):
+            return STATEMENT_ARABIC_LABELS.get(source, source)
+        return _(source)
 
     @api.model
     def get_interactive_data(self, period_type='month', period_anchor=None,
@@ -146,7 +158,7 @@ class ReportCustomerStatement(models.AbstractModel):
                 'move_id': False,
                 'date': False,
                 'date_maturity': False,
-                'label': _('Opening Balance'),
+                'label': self._statement_label('Opening Balance'),
                 'reference': False,
                 'amount': opening_amount,
                 'amount_currency': False,
@@ -225,11 +237,18 @@ class ReportCustomerStatement(models.AbstractModel):
         self._check_report_access()
         filters = dict(filters or {})
         report_data = self._get_data_for_filters(filters)
-        recipients = self._create_report_recipients(report_data, filters)
-        if not recipients:
+        if not report_data['partners']:
             raise UserError(_('There are no statement lines to print for the selected filters.'))
+        # A bulk print is one consolidated document. Creating one report record
+        # per partner forces wkhtmltopdf to compose hundreds of separate pages
+        # and can exhaust the PDF worker on large ledgers.
+        print_filters = {**filters, 'print_all_partners': True}
+        recipient = self.env['account.common.report'].create({
+            'customer_statement_partner_id': report_data['partners'][0]['id'],
+            'customer_statement_filters': print_filters,
+        })
         action = self.env.ref('flousflow_accounting.apr__action_report_customer_statement')
-        return action.report_action(recipients, config=False)
+        return action.report_action(recipient, config=False)
 
     @api.model
     def get_send_action(self, filters):
@@ -286,41 +305,80 @@ class ReportInteractiveCustomerStatement(models.AbstractModel):
         recipients = self.env['account.common.report'].browse(docids or [])
         statement_report = self.env['report.flousflow_accounting.apr__customer_statement_data']
         statements = []
-        for recipient in recipients:
-            filters = dict(recipient.customer_statement_filters or {})
-            filters['partner_ids'] = [recipient.customer_statement_partner_id.id]
+
+        first_filters = (
+            dict(recipients[0].customer_statement_filters or {}) if recipients else {}
+        )
+        if first_filters.get('print_all_partners'):
+            filters = first_filters
+            filters.pop('print_all_partners', None)
             report_data = statement_report._get_data_for_filters(filters)
             scopes = filters.get('account_scopes') or []
-            if scopes and all(scope in ('payable', 'non_trade_payable') for scope in scopes):
-                title = _('Vendor Statement')
-            elif any(scope in ('receivable', 'non_trade_receivable') for scope in scopes):
-                title = _('Customer Statement')
-            else:
-                title = _('Customer / Vendor Statement')
-            scale = filters.get('scale', 'unit')
-            scale_data = {
+            title = _('Vendor Statement') if scopes and all(
+                scope in ('payable', 'non_trade_payable') for scope in scopes
+            ) else (
+                _('Customer Statement') if any(
+                    scope in ('receivable', 'non_trade_receivable') for scope in scopes
+                ) else _('Customer / Vendor Statement')
+            )
+            divisor, suffix = {
                 'unit': (1, ''),
                 'rounded': (1, ''),
                 'thousand': (1000, 'k'),
                 'million': (1000000, 'M'),
-            }
-            divisor, suffix = scale_data.get(scale, scale_data['unit'])
+            }.get(filters.get('scale', 'unit'), (1, ''))
             for statement_partner in report_data['partners']:
                 statement_partner['scaled_amount'] = statement_partner['amount'] / divisor
                 for line in statement_partner['lines']:
                     line['scaled_amount'] = line['amount'] / divisor
             statements.append({
-                'recipient': recipient,
                 'report_data': report_data,
                 'report_title': title,
                 'period': (report_data['date_from'], report_data['date_to']),
                 'scale_suffix': suffix,
+                'grand_total': sum(partner['amount'] for partner in report_data['partners']) / divisor,
             })
+        else:
+            for recipient in recipients:
+                filters = dict(recipient.customer_statement_filters or {})
+                filters['partner_ids'] = [recipient.customer_statement_partner_id.id]
+                report_data = statement_report._get_data_for_filters(filters)
+                scopes = filters.get('account_scopes') or []
+                if scopes and all(scope in ('payable', 'non_trade_payable') for scope in scopes):
+                    title = _('Vendor Statement')
+                elif any(scope in ('receivable', 'non_trade_receivable') for scope in scopes):
+                    title = _('Customer Statement')
+                else:
+                    title = _('Customer / Vendor Statement')
+                divisor, suffix = {
+                    'unit': (1, ''),
+                    'rounded': (1, ''),
+                    'thousand': (1000, 'k'),
+                    'million': (1000000, 'M'),
+                }.get(filters.get('scale', 'unit'), (1, ''))
+                for statement_partner in report_data['partners']:
+                    statement_partner['scaled_amount'] = statement_partner['amount'] / divisor
+                    for line in statement_partner['lines']:
+                        line['scaled_amount'] = line['amount'] / divisor
+                statements.append({
+                    'report_data': report_data,
+                    'report_title': title,
+                    'period': (report_data['date_from'], report_data['date_to']),
+                    'scale_suffix': suffix,
+                    'grand_total': sum(
+                        partner['amount'] for partner in report_data['partners']
+                    ) / divisor,
+                })
+
         return {
             'doc_ids': docids,
             'doc_model': recipients._name,
             'docs': recipients,
             'statements': statements,
             'currency': self.env.company.currency_id,
+            'report_labels': {
+                'company': statement_report._statement_label('Company'),
+                'period': statement_report._statement_label('Period'),
+                'grand_total': statement_report._statement_label('Grand Total'),
+            },
         }
-

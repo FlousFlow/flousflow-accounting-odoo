@@ -444,6 +444,8 @@ msgstr "الإيرادات المؤجلة"
 
 #. module: flousflow_accounting
 #. odoo-javascript
+#: model_terms:ir.ui.view,arch_db:flousflow_accounting.apr__report_customer_statement
+#: code:addons/flousflow_accounting/legacy/accounting_pdf_reports/report/report_customer_statement.py:0
 msgid "Period"
 msgstr "الفترة"
 #: code:addons/flousflow_accounting/static/src/legacy/accounting_pdf_reports/customer_statement/customer_statement.js:0
@@ -533,6 +535,7 @@ msgstr "بعملة الشركة"
 #. module: flousflow_accounting
 #. odoo-javascript
 #: code:addons/flousflow_accounting/static/src/legacy/accounting_pdf_reports/customer_statement/customer_statement.xml:0
+#: model_terms:ir.ui.view,arch_db:flousflow_accounting.apr__report_customer_statement
 msgid "Amount in Currency"
 msgstr "المبلغ بالعملة"
 
@@ -587,6 +590,7 @@ msgstr "التغير"
 #. module: flousflow_accounting
 #. odoo-javascript
 #: code:addons/flousflow_accounting/static/src/legacy/accounting_pdf_reports/customer_statement/customer_statement.xml:0
+#: model_terms:ir.ui.view,arch_db:flousflow_accounting.apr__report_customer_statement
 msgid "Total"
 msgstr "الإجمالي"
 
@@ -680,6 +684,7 @@ msgstr "النسبة المئوية"
 #. module: flousflow_accounting
 #. odoo-javascript
 #: code:addons/flousflow_accounting/static/src/legacy/accounting_pdf_reports/customer_statement/customer_statement.xml:0
+#: model_terms:ir.ui.view,arch_db:flousflow_accounting.apr__report_customer_statement
 msgid "Amount"
 msgstr "المبلغ"
 
@@ -1517,6 +1522,8 @@ msgstr "تقرير دفتر اليومية المشترك"
 #: model:ir.model.fields,field_description:flousflow_accounting.field_accounting_report__company_id
 #: model:ir.model.fields,field_description:flousflow_accounting.field_salesperson_credit_limit__company_id
 #: model:ir.model.fields,field_description:flousflow_accounting.field_ff_sales_commission_plan__company_id
+#: model_terms:ir.ui.view,arch_db:flousflow_accounting.apr__report_customer_statement
+#: code:addons/flousflow_accounting/legacy/accounting_pdf_reports/report/report_customer_statement.py:0
 msgid "Company"
 msgstr "شركة"
 
@@ -1666,6 +1673,7 @@ msgstr "مُخصص"
 #: model_terms:ir.ui.view,arch_db:flousflow_accounting.apr__report_journal
 #: model_terms:ir.ui.view,arch_db:flousflow_accounting.apr__report_partnerledger
 #: code:addons/flousflow_accounting/static/src/legacy/accounting_pdf_reports/customer_statement/customer_statement.xml:0
+#: model_terms:ir.ui.view,arch_db:flousflow_accounting.apr__report_customer_statement
 msgid "Date"
 msgstr "التاريخ"
 
@@ -2055,6 +2063,7 @@ msgstr "الأرقام الرئيسية"
 #. module: flousflow_accounting
 #: model_terms:ir.ui.view,arch_db:flousflow_accounting.apr__report_journal
 #: model_terms:ir.ui.view,arch_db:flousflow_accounting.apr__report_journal_entries
+#: model_terms:ir.ui.view,arch_db:flousflow_accounting.apr__report_customer_statement
 msgid "Label"
 msgstr "بطاقة عنوان"
 
@@ -2306,6 +2315,7 @@ msgstr "التقرير الأصلي"
 #: model_terms:ir.ui.view,arch_db:flousflow_accounting.apr__report_general_ledger
 #: model_terms:ir.ui.view,arch_db:flousflow_accounting.apr__report_journal
 #: model_terms:ir.ui.view,arch_db:flousflow_accounting.apr__report_journal_entries
+#: model_terms:ir.ui.view,arch_db:flousflow_accounting.apr__report_customer_statement
 msgid "Partner"
 msgstr "الشريك"
 #: code:addons/flousflow_accounting/static/src/legacy/accounting_pdf_reports/customer_statement/customer_statement.xml:0
@@ -5469,6 +5479,7 @@ msgstr "حساب دخل الإثبات"
 #. module: flousflow_accounting
 #: model:ir.model.fields,field_description:flousflow_accounting.field_account_asset_asset__code
 #: model:ir.model.fields,field_description:flousflow_accounting.field_ff_sales_commission_batch__name
+#: model_terms:ir.ui.view,arch_db:flousflow_accounting.apr__report_customer_statement
 msgid "Reference"
 msgstr "الرقم المرجعي"
 
@@ -8678,6 +8689,7 @@ msgstr ""
 #. odoo-javascript
 #: code:addons/flousflow_accounting/static/src/legacy/accounting_pdf_reports/customer_statement/customer_statement.xml:0
 #: model_terms:ir.ui.view,arch_db:flousflow_accounting.chk__check_pages
+#: model_terms:ir.ui.view,arch_db:flousflow_accounting.apr__report_customer_statement
 msgid "Due Date"
 msgstr "تاريخ الاستحقاق"
 
@@ -9880,6 +9892,7 @@ msgstr "رقم العميل المرجعي"
 #: model:ir.model,name:flousflow_accounting.model_report_om_account_followup_report_customer_statement
 #: model:mail.template,name:flousflow_accounting.fol__email_template_customer_statement
 #: model_terms:ir.ui.view,arch_db:flousflow_accounting.fol__report_customer_statement_document
+#: model_terms:ir.ui.view,arch_db:flousflow_accounting.apr__report_customer_statement
 msgid "Customer Statement"
 msgstr "كشف حساب العميل"
 
@@ -11011,6 +11024,7 @@ msgstr "مرجع المورد"
 #: model:ir.model,name:flousflow_accounting.model_report_om_account_followup_report_vendor_statement
 #: model:mail.template,name:flousflow_accounting.fol__email_template_vendor_statement
 #: model_terms:ir.ui.view,arch_db:flousflow_accounting.fol__report_customer_statement_document
+#: model_terms:ir.ui.view,arch_db:flousflow_accounting.apr__report_customer_statement
 msgid "Vendor Statement"
 msgstr "كشف حساب المورد"
 #: code:addons/flousflow_accounting/static/src/legacy/accounting_pdf_reports/customer_statement/customer_statement.js:0
@@ -15182,6 +15196,7 @@ msgstr "مفوتر ولم يُسلّم"
 #. module: flousflow_accounting
 #. odoo-javascript
 #: model:ir.ui.menu,name:flousflow_accounting.apr__menu_interactive_customer_statement
+#: model_terms:ir.ui.view,arch_db:flousflow_accounting.apr__report_customer_statement
 msgid "Customer / Vendor Statement"
 msgstr "كشف حساب العميل / المورد"
 #: code:addons/flousflow_accounting/static/src/legacy/accounting_pdf_reports/customer_statement/customer_statement.js:0
@@ -16213,6 +16228,8 @@ msgstr "خيارات التقرير"
 #. module: flousflow_accounting
 #. odoo-javascript
 #: code:addons/flousflow_accounting/static/src/legacy/accounting_pdf_reports/customer_statement/customer_statement.js:0
+#: model_terms:ir.ui.view,arch_db:flousflow_accounting.apr__report_customer_statement
+#: code:addons/flousflow_accounting/legacy/accounting_pdf_reports/report/report_customer_statement.py:0
 msgid "Opening Balance"
 msgstr "الرصيد الافتتاحي"
 
@@ -16245,3 +16262,10 @@ msgstr "جارٍ التحميل…"
 #: code:addons/flousflow_accounting/static/src/legacy/accounting_pdf_reports/customer_statement/customer_statement.xml:0
 msgid "Remove partner"
 msgstr "إزالة الشريك"
+
+
+#. module: flousflow_accounting
+#: model_terms:ir.ui.view,arch_db:flousflow_accounting.apr__report_customer_statement
+#: code:addons/flousflow_accounting/legacy/accounting_pdf_reports/report/report_customer_statement.py:0
+msgid "Grand Total"
+msgstr "الإجمالي العام"
