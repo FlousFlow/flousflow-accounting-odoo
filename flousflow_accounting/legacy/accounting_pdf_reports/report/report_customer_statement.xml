@@ -101,7 +101,6 @@
                                         <span t-out="statement['grand_total']" t-options="{'widget': 'monetary', 'display_currency': currency}"/>
                                         <t t-out="statement['scale_suffix']"/>
                                     </td>
-                                    <td/>
                                 </tr>
                             </tbody>
                         </table>
