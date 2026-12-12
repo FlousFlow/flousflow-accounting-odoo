@@ -21,14 +21,42 @@
     .ff_cs_toolbar > .btn-secondary { order: 1; flex: 0 0 auto; }
     .ff_cs_settings { order: 3; flex: 0 0 auto; }
     .ff_cs_filters { order: 4; display: flex; flex: 0 0 auto; flex-wrap: nowrap; align-items: center; gap: .3rem; min-width: 0; }
-    .ff_cs_period_menu { min-width: 21rem; }
-    .ff_cs_period_menu > div > .ff_cs_period_option_label { flex: 1; }
+    .ff_cs_period_menu { min-width: 29rem; padding: .35rem; }
+    .ff_cs_period_row {
+        display: grid;
+        grid-template-columns: minmax(7.25rem, 1.2fr) auto minmax(6.5rem, 1fr) auto;
+        align-items: center;
+        gap: .3rem;
+        direction: rtl;
+        padding: .2rem .25rem;
+        border-bottom: 1px solid var(--border-color, #e9ecef);
+    }
+    .ff_cs_period_row.active { background: var(--o-view-background-color, rgba(113, 75, 103, .08)); }
+    .ff_cs_period_choice {
+        display: inline-flex;
+        align-items: center;
+        gap: .45rem;
+        min-width: 0;
+        padding: .4rem .5rem;
+        color: inherit;
+        text-align: start;
+        white-space: nowrap;
+        background: transparent;
+        border: 0;
+    }
+    .ff_cs_period_choice .fa-check { color: var(--o-brand-primary, #714b67); }
+    .ff_cs_period_nav { width: 2rem; padding: .25rem; }
+    .ff_cs_period_option_label { min-width: 6rem; }
+    .ff_cs_custom_period_row { grid-template-columns: minmax(7.25rem, 1.2fr) minmax(7rem, 1fr) minmax(7rem, 1fr); }
+    .ff_cs_custom_period_row input { min-width: 0; }
     .ff_cs_account_menu { min-width: 16rem; max-height: 22rem; overflow-y: auto; }
     .ff_cs_partner_picker { min-width: 0; }
-    .ff_cs_partner_menu { min-width: 19rem; max-height: 25rem; overflow-y: auto; }
+    .ff_cs_partner_menu { min-width: 22rem; max-height: 30rem; overflow-y: auto; }
+    .ff_cs_selected_options { display: flex; gap: .35rem; flex-wrap: wrap; padding: .2rem 0 .5rem; }
+    .ff_cs_selected_options .badge { display: inline-flex; align-items: center; max-width: 100%; white-space: normal; }
+    .ff_cs_selected_options .btn-close { width: .55rem; height: .55rem; padding: .25rem; }
+    .ff_cs_partner_results { max-height: 15rem; overflow-y: auto; }
     .ff_cs_scale { width: 5rem; flex: 0 0 5rem; }
-
-    .ff_cs_selected_partners { max-width: 78rem; margin: 0 auto 1rem; display: flex; gap: .4rem; flex-wrap: wrap; }
     .ff_cs_table_wrap { width: calc(100% - 2rem); max-width: 78rem; min-width: 0; margin: 0 auto; padding: 1rem 1.5rem; background: var(--o-view-background-color, transparent); border: 1px solid var(--border-color, #dee2e6); border-radius: var(--border-radius, .25rem); overflow-x: auto; overscroll-behavior-inline: contain; }
     .ff_cs_table { width: 100%; min-width: 44rem; margin: 0; }
     .ff_cs_table th, .ff_cs_table td { white-space: nowrap; }
