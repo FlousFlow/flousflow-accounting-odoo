@@ -135,6 +135,8 @@ class AccountingReport(models.TransientModel):
 
     def _prepare_export_data(self, form, report_data):
         self.ensure_one()
+        if report_data.get('cash_basis_warning'):
+            raise UserError(report_data['cash_basis_warning'])
         comparison_contexts = report_data.get('comparison_contexts') or []
         balance_sheet = self.env.ref('flousflow_accounting.apr__account_financial_report_balancesheet0')
         report_value = form.get('account_report_id')

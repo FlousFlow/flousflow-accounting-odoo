@@ -175,6 +175,9 @@
                 </div>
             </div>
             <div class="o_content">
+                <div t-if="this.state.cashBasisWarning" class="alert alert-warning ff_fr_warning" role="alert">
+                    <t t-out="this.state.cashBasisWarning"/>
+                </div>
                 <div t-if="this.state.draftCount and this.state.targetMove === 'posted' and !this.state.dismissedDraftWarning"
                      class="alert alert-info d-flex align-items-center justify-content-between ff_fr_warning" role="status">
                     <span>There are <strong t-out="this.state.draftCount"/> unposted Journal Entries prior or included in this period.</span>

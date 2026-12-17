@@ -37,6 +37,7 @@ export class FinancialReport extends Component {
             periodAnchor: serializeDate(today),
             targetMove: "posted",
             cashBasis: false,
+            cashBasisWarning: false,
             cashBasisDomain: [],
             comparison: false,
             comparisonMode: "previous_period",
@@ -384,6 +385,7 @@ export class FinancialReport extends Component {
             }
             this.state.draftCount = data.draft_count;
             this.state.cashBasisDomain = data.cash_basis_domain || [];
+            this.state.cashBasisWarning = data.cash_basis_warning || false;
             this.state.currencyId = data.currency_id;
             this.state.currencySymbol = data.currency_symbol || "";
             this.state.analyticAccounts = data.analytic_accounts || [];

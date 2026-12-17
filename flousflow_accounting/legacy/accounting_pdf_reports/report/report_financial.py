@@ -1463,6 +1463,14 @@ class ReportFinancial(models.AbstractModel):
                    if analytic_group_accounts else {}),
             ) for item in data.get('comparison_contexts', [])],
             'cash_basis': bool(cash_basis),
+            'cash_basis_warning': (
+                source_label(
+                    'Cash-basis balance sheet is not verified against the source. '
+                    'Displayed balances may reflect accrual accounting. Use accrual basis for verified figures.',
+                    'الميزانية على الأساس النقدي غير مطابقة للمصدر حتى الآن. '
+                    'قد تظهر الأرصدة على أساس الاستحقاق. استخدم أساس الاستحقاق للأرقام التي تم التحقق منها.',
+                ) if source_template and cash_basis and report != profit_loss else False
+            ),
             'analytic_accounts': self.env['account.analytic.account'].search([
                 '|', ('company_id', '=', False), ('company_id', 'child_of', company.id),
             ]).read(['name', 'plan_id']),

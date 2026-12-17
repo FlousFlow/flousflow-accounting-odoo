@@ -600,3 +600,17 @@ class TestBalanceSheet(AccountTestInvoicingCommon):
         self.assertAlmostEqual(income('2025-01-01', '2025-01-31', False), 1000.0)
         self.assertAlmostEqual(income('2025-01-01', '2025-01-31', True), 0.0)
         self.assertAlmostEqual(income('2025-02-01', '2025-02-28', True), 400.0)
+
+    def test_source_cash_balance_sheet_warns_and_cannot_be_exported(self):
+        from odoo.exceptions import UserError
+
+        self.env.company.ff_financial_report_profile = 'operating'
+        engine = self.env['report.flousflow_accounting.apr__report_financial']
+        balance = self.env.ref('flousflow_accounting.apr__account_financial_report_balancesheet0')
+        accrual = engine.get_interactive_data(balance.id, False, '2025-06-30')
+        cash = engine.get_interactive_data(balance.id, False, '2025-06-30', cash_basis=True)
+        self.assertFalse(accrual['cash_basis_warning'])
+        self.assertTrue(cash['cash_basis_warning'])
+        wizard = self.env['accounting.report'].new({})
+        with self.assertRaises(UserError):
+            wizard._prepare_export_data({}, cash)
