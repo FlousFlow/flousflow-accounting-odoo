@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_company_financial_report_profile" model="ir.ui.view">
+        <field name="name">res.company.financial.report.profile</field>
+        <field name="model">res.company</field>
+        <field name="inherit_id" ref="base.view_company_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//sheet" position="inside">
+                <group string="Financial Reports" groups="base.group_system">
+                    <field name="ff_financial_report_profile"/>
+                </group>
+            </xpath>
+        </field>
+    </record>
+</odoo>

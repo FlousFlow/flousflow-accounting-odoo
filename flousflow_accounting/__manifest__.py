@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 {'name': 'FlousFlow Accounting',
- 'version': '20.0.1.0.135',
+ 'version': '20.0.1.0.136',
  'category': 'Accounting',
  'summary': 'Odoo 20 accounting suite with reports, payments, assets, budgets and reconciliation.',
  'description': 'FlousFlow accounting features consolidated from the 20.0 source addons. Spreadsheet dashboards '
@@ -24,7 +24,8 @@
              'spreadsheet_dashboard_account',
              'stock_account'],
  'external_dependencies': {'python': ['pypdf']},
- 'data': ['views/manual_cash_entry.xml',
+ 'data': ['views/financial_report_profile.xml',
+          'views/manual_cash_entry.xml',
           'reports/report_invoice.xml',
           'legacy/accounting_pdf_reports/security/ir.access.csv',
           'legacy/ff_sales_commission/security/ir.access.csv',

@@ -536,3 +536,67 @@ class TestBalanceSheet(AccountTestInvoicingCommon):
             value.write({'parent_id': view.id, 'account_report_id': view.id})
         # what the standard reports do stays allowed
         value.write({'parent_id': view.id, 'account_report_id': balance_sheet.id})
+
+    def test_operating_source_profile_keeps_total_equity_and_changes_reported_result(self):
+        invoice = self.init_invoice('out_invoice', amounts=[420.0], invoice_date='2025-06-10',
+                                    taxes=[], post=True)
+        other_income = self.env['account.account'].create({
+            'code': '992091', 'name': 'Other income adjustment', 'account_type': 'income_other',
+        })
+        self.env['account.move'].create({
+            'journal_id': self.company_data['default_journal_misc'].id,
+            'date': '2025-06-15',
+            'line_ids': [
+                (0, 0, {'name': 'Other income debit', 'account_id': other_income.id, 'balance': 35.0}),
+                (0, 0, {'name': 'Offset', 'account_id': invoice.partner_id.property_account_receivable_id.id,
+                        'balance': -35.0}),
+            ],
+        }).action_post()
+        engine = self.env['report.flousflow_accounting.apr__report_financial']
+        pnl = self.env.ref('flousflow_accounting.apr__account_financial_report_profitandloss0')
+        balance = self.env.ref('flousflow_accounting.apr__account_financial_report_balancesheet0')
+
+        def report_lines(report):
+            return engine.get_interactive_data(report.id, '2025-06-01' if report == pnl else False,
+                                               '2025-06-30')['lines']
+
+        self.env.company.ff_financial_report_profile = 'standard'
+        standard = {line['name']: line['balance'] for line in report_lines(pnl)}
+        standard_bs = {line['name']: line['balance'] for line in report_lines(balance)}
+        self.assertAlmostEqual(standard['Net Income'], 385.0)
+
+        self.env.company.ff_financial_report_profile = 'operating'
+        source_lines = report_lines(pnl)
+        source = {line['name']: line['balance'] for line in source_lines}
+        source_bs = {line['name']: line['balance'] for line in report_lines(balance)}
+        self.assertAlmostEqual(source['Net Profit'], 420.0)
+        self.assertEqual(source_lines[0]['name'], 'Net Profit')
+        self.assertNotIn('Other Income', source)
+        self.assertAlmostEqual(source_bs['Current Year Unallocated Earnings'], 420.0)
+        self.assertAlmostEqual(source_bs['Previous Years Unallocated Earnings'], -35.0)
+        self.assertAlmostEqual(source_bs['EQUITY'], standard_bs['EQUITY (& EARNINGS)'])
+        self.assertEqual(source_lines[0]['formula_info']['formula'], 'OPINC.balance - COS.balance - EXP.balance')
+
+    def test_operating_source_cash_basis_uses_partial_reconciliation_date(self):
+        self.env.company.ff_financial_report_profile = 'operating'
+        invoice = self.init_invoice('out_invoice', amounts=[1000.0], invoice_date='2025-01-15',
+                                    taxes=[], post=True)
+        bank = self.company_data['default_journal_bank']
+        outstanding = self.env['account.account'].create({
+            'code': '992092', 'name': 'Report test outstanding', 'account_type': 'asset_current',
+            'reconcile': True,
+        })
+        bank.inbound_payment_method_line_ids.payment_account_id = outstanding
+        self.env['account.payment.register'].with_context(
+            active_model='account.move', active_ids=invoice.ids,
+        ).create({'payment_date': '2025-02-10', 'journal_id': bank.id, 'amount': 400.0})._create_payments()
+        engine = self.env['report.flousflow_accounting.apr__report_financial']
+        pnl = self.env.ref('flousflow_accounting.apr__account_financial_report_profitandloss0')
+
+        def income(start, end, cash):
+            lines = engine.get_interactive_data(pnl.id, start, end, cash_basis=cash)['lines']
+            return next(line['balance'] for line in lines if line.get('row_key') == f'pnl-revenue-{pnl.id}')
+
+        self.assertAlmostEqual(income('2025-01-01', '2025-01-31', False), 1000.0)
+        self.assertAlmostEqual(income('2025-01-01', '2025-01-31', True), 0.0)
+        self.assertAlmostEqual(income('2025-02-01', '2025-02-28', True), 400.0)

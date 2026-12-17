@@ -169,9 +169,85 @@ class ReportFinancial(models.AbstractModel):
             'groups': groups,
         }
 
+    def _compute_source_cash_balance(self, accounts):
+        """Recognize journal items on reconciliation dates for the source template.
+
+        Direct entries without receivable/payable lines retain their posting date.
+        Reconciled entries are allocated per partial reconciliation and rounded
+        per journal item in company currency.
+        """
+        result = {account.id: {'balance': 0.0, 'debit': 0.0, 'credit': 0.0} for account in accounts}
+        if not accounts:
+            return result
+        context = dict(self.env.context)
+        date_from = context.pop('date_from', False)
+        date_to = context.get('date_to')
+        context.pop('strict_range', None)
+        context.pop('tax_exigible', None)
+        move_lines = self.env['account.move.line'].with_context(context)
+        move_lines.flush_model()
+        tables, where, where_params = move_lines._query_get()
+        tables = tables.replace('"', '') if tables else 'account_move_line'
+        where = f' AND ({where})' if where.strip() else ''
+        params = [tuple(accounts.ids), *where_params]
+        direct_dates, partial_dates = [], []
+        for operator, value in [('>=', date_from), ('<=', date_to)]:
+            if value:
+                direct_dates.append(f'l.date {operator} %s')
+                params.append(value)
+        direct_filter = ' AND '.join(direct_dates) or 'TRUE'
+        for operator, value in [('>=', date_from), ('<=', date_to)]:
+            if value:
+                partial_dates.append(f'p.max_date {operator} %s')
+                params.append(value)
+        partial_filter = ' AND '.join(partial_dates) or 'TRUE'
+        precision = int(self.env.company.currency_id.decimal_places)
+        query = f"""
+            WITH eligible AS (
+                SELECT account_move_line.id, account_move_line.move_id,
+                       account_move_line.account_id, account_move_line.date,
+                       account_move_line.debit, account_move_line.credit, account_move_line.balance
+                  FROM {tables}
+                 WHERE account_move_line.account_id IN %s {where}
+            ), terms AS (
+                SELECT t.move_id, SUM(ABS(t.balance)) AS total
+                  FROM account_move_line t
+                  JOIN account_account a ON a.id = t.account_id
+                 WHERE t.move_id IN (SELECT move_id FROM eligible)
+                   AND a.account_type IN ('asset_receivable', 'liability_payable')
+                 GROUP BY t.move_id
+            ), recognized AS (
+                SELECT l.account_id, l.debit, l.credit, l.balance
+                  FROM eligible l LEFT JOIN terms d ON d.move_id = l.move_id
+                 WHERE d.move_id IS NULL AND {direct_filter}
+                UNION ALL
+                SELECT l.account_id,
+                       ROUND((l.debit * p.amount / NULLIF(d.total, 0))::numeric, {precision}),
+                       ROUND((l.credit * p.amount / NULLIF(d.total, 0))::numeric, {precision}),
+                       ROUND((l.balance * p.amount / NULLIF(d.total, 0))::numeric, {precision})
+                  FROM eligible l
+                  JOIN terms d ON d.move_id = l.move_id AND d.total != 0
+                  JOIN account_move_line t ON t.move_id = l.move_id
+                  JOIN account_account a ON a.id = t.account_id
+                  JOIN account_partial_reconcile p ON p.debit_move_id = t.id OR p.credit_move_id = t.id
+                 WHERE a.account_type IN ('asset_receivable', 'liability_payable')
+                   AND {partial_filter}
+            )
+            SELECT account_id AS id, SUM(debit) AS debit, SUM(credit) AS credit,
+                   SUM(balance) AS balance
+              FROM recognized GROUP BY account_id
+        """
+        self.env.cr.execute(query, params)
+        for row in self.env.cr.dictfetchall():
+            result[row['id']] = {key: float(row[key]) for key in ('balance', 'debit', 'credit')}
+        return result
+
     def _compute_account_balance(self, accounts):
         """ compute the balance, debit and credit for the provided accounts
         """
+        if (self.env.context.get('ff_report_cash_basis')
+                and self.env.context.get('analytic_group_account_ids') is None):
+            return self._compute_source_cash_balance(accounts)
         mapping = {
             'balance': "COALESCE(SUM(debit),0) - COALESCE(SUM(credit), 0) as balance",
             'debit': "COALESCE(SUM(debit), 0) as debit",
@@ -476,6 +552,9 @@ class ReportFinancial(models.AbstractModel):
             'company_id': company.id,
             'journal_ids': journals.ids,
             'tax_exigible': bool(cash_basis),
+            'ff_report_cash_basis': bool(
+                cash_basis and report == profit_loss and company.ff_financial_report_profile == 'operating'
+            ),
             'analytic_account_ids': analytic_accounts,
         }
         if analytic_group_account_ids is not None and analytic_group_account_ids is not False:
@@ -517,7 +596,7 @@ class ReportFinancial(models.AbstractModel):
                     date_to=comparison_end.isoformat(), strict_range=True,
                 )]
             elif comparison_context is not None:
-                comparison_contexts = [comparison_context]
+                comparison_contexts = [dict(context, **comparison_context)]
             elif start:
                 comparison_contexts = []
                 period_count = 1 if comparison_mode == 'same_period_last_year' else periods
@@ -670,7 +749,8 @@ class ReportFinancial(models.AbstractModel):
                 'pnl-operating-income-': 'OPINC.balance - COS.balance - EXP.balance',
                 'pnl-other-income-': 'OIN.balance',
                 'pnl-other-expenses-': "[('account_id.account_type', 'in', ['expense_depreciation', 'expense_other'])]",
-                'pnl-net-income-': 'OPINC.balance + OIN.balance - COS.balance - EXP.balance - OEXP.balance',
+                'pnl-net-income-': ('OPINC.balance - COS.balance - EXP.balance' if source_template else
+                                    'OPINC.balance + OIN.balance - COS.balance - EXP.balance'),
             }
             domain_formulas = {}
             formula = next((value for prefix, value in aggregate_formulas.items()
@@ -735,7 +815,23 @@ class ReportFinancial(models.AbstractModel):
                     values['balance_cmp'] = values['balance_cmp_list'][0]
             return balances
 
+        source_template = company.ff_financial_report_profile == 'operating'
+
+        def source_label(english, arabic):
+            return arabic if (get_lang(self.env).code or '').startswith('ar') else _(english)
+
         def profit_and_loss_lines(context):
+            if source_template:
+                # The source Net Profit expression is OPINC - COS - EXP.
+                types = {'income', 'expense_direct_cost', 'expense'}
+                balances = account_lines_for_types(types, context)
+                details = [{
+                    'account_id': account_id,
+                    'account_type': self.env['account.account'].browse(account_id).account_type,
+                    'debit': value['debit'], 'credit': value['credit'],
+                    'balance': -value['balance'],
+                } for account_id, value in balances.items()]
+                return sum(row['balance'] for row in details), details
             profit_report = self.env.ref('flousflow_accounting.apr__account_financial_report_profitandloss0')
             profit_data = {
                 'account_report_id': (profit_report.id, profit_report.display_name),
@@ -867,6 +963,40 @@ class ReportFinancial(models.AbstractModel):
                  'other_expenses': other_expenses},
                 lambda values: values['operating'] + values['other_income'] - values['other_expenses'],
             )
+            if source_template:
+                # Keep the source's report hierarchy and its operating-result formula.
+                net_income['name'] = line_label('Net Profit', 'صافي الربح')
+                net_income['balance'] = operating_income['balance']
+                net_income['balance_cmp'] = operating_income.get('balance_cmp', 0.0)
+                net_income['balance_cmp_list'] = operating_income.get('balance_cmp_list', [])
+                income_header = {**revenue, 'name': line_label('Income', 'الدخل')}
+                gross_profit['level'] = 1
+                operating = {**revenue, 'name': line_label('Operating Income', 'الدخل التشغيلي'),
+                             'row_key': f'pnl-operating-revenue-{report_key}', 'level': 2}
+                cost['level'] = 2
+                for detail in revenue_details + cost_details:
+                    detail['level'] = 3
+                gross_total = {**gross_profit, 'type': 'total', 'level': 1,
+                               'row_key': f'pnl-gross-total-{report_key}',
+                               'name': line_label('Total Gross Profit', 'إجمالي إجمالي الربح')}
+                income_total = {**revenue, 'type': 'total', 'level': 0,
+                                'row_key': f'pnl-income-total-{report_key}',
+                                'name': line_label('Total Income', 'إجمالي الدخل')}
+                cost_total = {**cost, 'type': 'total',
+                              'row_key': f'pnl-cost-total-{report_key}',
+                              'name': line_label('Total Cost of Revenue', 'إجمالي تكاليف الإيرادات')}
+                expense_group = {**operating_expenses, 'show_amount': True,
+                                 'name': line_label('Expenses', 'النفقات')}
+                expense_details_group = {**expense_group, 'level': 1,
+                                        'row_key': f'pnl-expense-detail-{report_key}'}
+                for detail in expense_details:
+                    detail['level'] = 2
+                expense_total = {**operating_expenses_total, 'name': line_label('Total Expenses', 'إجمالي النفقات')}
+                return [
+                    net_income, income_header, gross_profit, operating, *revenue_details,
+                    cost, *cost_details, cost_total, gross_total, income_total,
+                    expense_group, expense_details_group, *expense_details, expense_total,
+                ]
             return [
                 revenue,
                 *revenue_details,
@@ -963,7 +1093,9 @@ class ReportFinancial(models.AbstractModel):
                            if record.type in current_asset_types]
                 current_key = f"asset-current-{section.id}"
                 lines.append(amount_row(_('Current Assets'), 'group', current_key,
-                                        line['level'] + 1, [], show_amount=False))
+                                        line['level'] + 1,
+                                        [account for _, accounts, _ in current for account in accounts]
+                                        if source_template else [], show_amount=source_template))
                 expanded_group_keys.append(current_key)
                 for record, accounts, name in current:
                     key = f"account-type-{section.id}-{record.id}"
@@ -981,6 +1113,11 @@ class ReportFinancial(models.AbstractModel):
                 for record, accounts, name in categories:
                     if record.type not in fixed_asset_types:
                         continue
+                    if source_template:
+                        name = {
+                            'asset_fixed': source_label('Plus Fixed Assets', 'بالإضافة إلى الأصول الثابتة'),
+                            'asset_non_current': source_label('Plus Non-current Assets', 'بالإضافة إلى الأصول غير المتداولة'),
+                        }.get(record.type, name)
                     lines.append(amount_row(name, 'category', f"account-type-{section.id}-{record.id}",
                                             line['level'] + 1, accounts,
                                             extra_account_ids=account_ids_for_types({record.type})))
@@ -999,7 +1136,9 @@ class ReportFinancial(models.AbstractModel):
                            if record.type in current_liability_types]
                 current_key = f"liability-current-{section.id}"
                 lines.append(amount_row(_('Current Liabilities'), 'group', current_key,
-                                        line['level'] + 1, [], show_amount=False))
+                                        line['level'] + 1,
+                                        [account for _, accounts, _ in current for account in accounts]
+                                        if source_template else [], show_amount=source_template))
                 expanded_group_keys.append(current_key)
                 for record, accounts, name in current:
                     key = f"account-type-{section.id}-{record.id}"
@@ -1017,6 +1156,8 @@ class ReportFinancial(models.AbstractModel):
                 for record, accounts, name in categories:
                     if record.type not in {'liability_non_current'}:
                         continue
+                    if source_template:
+                        name = source_label('Plus Non-current Liabilities', 'بالإضافة إلى الالتزامات غير المتداولة')
                     lines.append(amount_row(name, 'category', f"account-type-{section.id}-{record.id}",
                                             line['level'] + 1, accounts,
                                             extra_account_ids=account_ids_for_types({record.type})))
@@ -1028,9 +1169,10 @@ class ReportFinancial(models.AbstractModel):
                                         extra_account_ids=account_ids_for_types(
                                             {record.type for record, _, _ in categories})))
             elif section.id == self.env.ref('flousflow_accounting.apr__account_financial_report_equity0').id:
-                line['name'] = _('EQUITY (& EARNINGS)')
+                line['name'] = source_label('EQUITY', 'حقوق الملكية') if source_template else _('EQUITY (& EARNINGS)')
                 line['show_amount'] = False
                 lines.append(line)
+                equity_details_start = len(lines)
 
                 equity_accounts = account_lines_for_types({'equity'}, context)
                 equity_lines = []
@@ -1044,7 +1186,7 @@ class ReportFinancial(models.AbstractModel):
                         'credit': value['credit'],
                         'balance': -value['balance'],
                     })
-                lines.append(amount_row(_('Capital'), 'category', f"equity-accounts-{section.id}",
+                lines.append(amount_row(source_label('Retained Earnings', 'الأرباح المحتجزة') if source_template else _('Capital'), 'category', f"equity-accounts-{section.id}",
                                         line['level'] + 1, equity_lines,
                                         extra_account_ids=account_ids_for_types({'equity'})))
                 for account in equity_lines:
@@ -1052,7 +1194,8 @@ class ReportFinancial(models.AbstractModel):
                                   'level': line['level'] + 2})
 
                 earnings_key = f"earnings-{section.id}"
-                lines.append(amount_row(_('Earnings'), 'group', earnings_key,
+                earnings_start = len(lines)
+                lines.append(amount_row(source_label('Unallocated Earnings', 'الأرباح غير المخصصة') if source_template else _('Earnings'), 'group', earnings_key,
                                         line['level'] + 1, [], show_amount=False))
                 expanded_group_keys.append(earnings_key)
                 year_dates = company.compute_fiscalyear_dates(fields.Date.to_date(date_to))
@@ -1081,6 +1224,8 @@ class ReportFinancial(models.AbstractModel):
                 current_report_types = collect_report_types(
                     self.env.ref('flousflow_accounting.apr__account_financial_report_profitandloss0')
                 )
+                if source_template:
+                    current_report_types = {'income', 'expense_direct_cost', 'expense'}
                 unreported_profit_loss_types = profit_loss_types - current_report_types
                 current_earning_line = {
                     'name': _('Current Year Unallocated Earnings'), 'type': 'category',
@@ -1130,7 +1275,7 @@ class ReportFinancial(models.AbstractModel):
                     prior_earnings += -value['balance']
                     unaffected_account_ids.add(account_id)
                 prior_row = {
-                    'name': _('Previous Years Earnings'), 'type': 'category',
+                    'name': source_label('Previous Years Unallocated Earnings', 'الأرباح غير المخصصة للسنوات السابقة') if source_template else _('Previous Years Earnings'), 'type': 'category',
                     'row_key': f"previous-years-earnings-{section.id}",
                     'level': line['level'] + 2,
                     'debit': sum(row.get('debit', 0.0) for row in prior_accounts),
@@ -1154,11 +1299,18 @@ class ReportFinancial(models.AbstractModel):
                 if detail_domains:
                     prior_row['detail_domain'] = list(Domain.OR(detail_domains))
                 lines.append(prior_row)
-                earnings_total = amount_row(_('Total Earnings'), 'total',
+                earnings_total = amount_row(source_label('Total Unallocated Earnings', 'إجمالي الأرباح غير المخصصة') if source_template else _('Total Earnings'), 'total',
                                             f"earnings-total-{section.id}", line['level'] + 1,
                                             [current_earning_line, prior_row])
                 lines.append(earnings_total)
-                lines.append(amount_row(_('Total EQUITY (& EARNINGS)'), 'total',
+                if source_template:
+                    lines[earnings_start].update({
+                        key: earnings_total[key]
+                        for key in ('debit', 'credit', 'balance', 'balance_cmp', 'balance_cmp_list')
+                    })
+                    lines[earnings_start]['show_amount'] = True
+                    lines[equity_details_start:] = lines[earnings_start:] + lines[equity_details_start:earnings_start]
+                lines.append(amount_row(source_label('Total EQUITY', 'إجمالي حقوق الملكية') if source_template else _('Total EQUITY (& EARNINGS)'), 'total',
                                         f"equity-total-{section.id}", line['level'],
                                         equity_lines + [current_earning_line, prior_row]))
                 total_liabilities = next(
@@ -1234,6 +1386,8 @@ class ReportFinancial(models.AbstractModel):
                     line['budget_amount'] = revenue_budget - cost_budget - operating_expense_budget
                 elif row_key.startswith('pnl-net-income-'):
                     line['budget_amount'] = (
+                        revenue_budget - cost_budget - operating_expense_budget
+                        if source_template else
                         revenue_budget + other_income_budget - cost_budget
                         - operating_expense_budget - other_expense_budget
                     )
