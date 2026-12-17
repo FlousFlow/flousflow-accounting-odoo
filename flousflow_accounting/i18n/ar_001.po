@@ -7562,3 +7562,13 @@ msgstr "إجراءات قيد اليومية"
 #: code:addons/flousflow_accounting/legacy/accounting_pdf_reports/report/report_customer_statement.py:0
 msgid "Grand Total"
 msgstr "الإجمالي العام"
+
+#. module: flousflow_accounting
+#: model:ir.model.fields,field_description:flousflow_accounting.field_account_account__ff_allow_manual_cash_entry
+msgid "Allow in manual journal entries"
+msgstr "إظهار في قيود اليومية اليدوية"
+
+#. module: flousflow_accounting
+#: model:ir.model.fields,help:flousflow_accounting.field_account_account__ff_allow_manual_cash_entry
+msgid "Show this cash account in the journal items of manual entries. Enable only when direct entries to this account are intended."
+msgstr "إظهار حساب الخزنة في سطور القيود اليدوية. فعّل الخيار للحسابات التي تريد تسجيل قيود مباشرة عليها."

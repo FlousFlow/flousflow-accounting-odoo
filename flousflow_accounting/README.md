@@ -10,6 +10,10 @@ This is one installable Odoo addon containing the source code of the 21 accounti
 
 The spreadsheet dashboard features depend on Odoo Enterprise's `spreadsheet_dashboard_account` addon. This package is therefore not installable on a pure Community server with those features included.
 
+## Manual cash entries
+
+Accounting managers can enable **Allow in manual journal entries** on an individual Bank and Cash account in the chart of accounts. The account then appears in the account selector for manual journal entries in its company. Invoice line selection and posting checks remain unchanged. Enable the option only for accounts that should accept direct entries.
+
 ## Salesperson commissions
 
 Accounting managers configure commission plans under **Accounting → Reporting → Sales Commissions → Commission Plans**. A plan contains the company, calculation method, minimum achievement, per-salesperson net-sales and collection targets, achievement tiers, general journal, expense account, and payable account.

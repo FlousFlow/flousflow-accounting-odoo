@@ -1,5 +1,13 @@
 # Odoo 20 Engineering Log
 
+## 2026-12-17 — Manual cash account selection
+
+- Module: `flousflow_accounting` 20.0.1.0.134.
+- Odoo 20 excludes Bank and Cash accounts from journal item selection. Added an accounting manager option for individual cash accounts in manual entries.
+- The view retains company filtering and the invoice domain. A migration copies opt-ins from the former Tabark addon when installed.
+- Verified an upgrade from 20.0.1.0.48 on an isolated database copy. The opt-in migrated, the former addon could be uninstalled, and a disposable manual entry posted successfully.
+- Verified the selected cash account is available in the manual entry domain while other cash accounts and invoice lines remain excluded.
+
 ## 2026-11-08 — Client-action registry repair
 
 - Module: `flousflow_accounting`, deployed version `20.0.1.0.48`.
