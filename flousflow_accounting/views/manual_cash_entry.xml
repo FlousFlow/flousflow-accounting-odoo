@@ -7,7 +7,7 @@
         <field name="priority">95</field>
         <field name="arch" type="xml">
             <xpath expr="//field[@name='line_ids']/list/field[@name='account_id']" position="attributes">
-                <attribute name="domain">[('company_ids', 'parent_of', company_id)] + (['|', ('account_type', '!=', 'asset_cash'), ('ff_allow_manual_cash_entry', '=', True)] if parent.move_type == 'entry' else [('account_type', '!=', 'asset_cash')])</attribute>
+                <attribute name="domain">[('company_ids', 'parent_of', company_id)] if parent.move_type == 'entry' else [('company_ids', 'parent_of', company_id), ('account_type', '!=', 'asset_cash')]</attribute>
             </xpath>
         </field>
     </record>

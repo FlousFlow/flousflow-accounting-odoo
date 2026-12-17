@@ -12,7 +12,7 @@ The spreadsheet dashboard features depend on Odoo Enterprise's `spreadsheet_dash
 
 ## Manual cash entries
 
-Accounting managers can enable **Allow in manual journal entries** on an individual Bank and Cash account in the chart of accounts. The account then appears in the account selector for manual journal entries in its company. Invoice line selection and posting checks remain unchanged. Enable the option only for accounts that should accept direct entries.
+Bank and Cash accounts appear in the account selector for manual journal entries in their company. No account setting is required. Invoice line selection and standard posting checks remain unchanged.
 
 ## Salesperson commissions
 

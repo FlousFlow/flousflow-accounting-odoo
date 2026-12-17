@@ -5,6 +5,9 @@ def migrate(cr, version):
             SELECT 1 FROM information_schema.columns
              WHERE table_name = 'account_account' AND column_name = 'allow_manual_cash_entry'
         ) AND EXISTS (
+            SELECT 1 FROM information_schema.columns
+             WHERE table_name = 'account_account' AND column_name = 'ff_allow_manual_cash_entry'
+        ) AND EXISTS (
             SELECT 1 FROM ir_module_module
              WHERE name = 'tabark_manual_cash_entry' AND state = 'installed'
         )

@@ -1,5 +1,11 @@
 # Odoo 20 Engineering Log
 
+## 2026-12-17 — Cash selection for all manual entries
+
+- Version 20.0.1.0.135 shows all Bank and Cash accounts in manual journal entries within the existing company domain.
+- Removed the account setting and its form view. Invoice selection and standard posting checks remain in place.
+- The upgrade deactivates the obsolete settings view before removing it.
+
 ## 2026-12-17 — Manual cash account selection
 
 - Module: `flousflow_accounting` 20.0.1.0.134.
