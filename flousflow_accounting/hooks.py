@@ -88,3 +88,5 @@ def post_init_hook(env):
     from .legacy import om_account_followup
     om_account_followup.post_init_hook(env)
     hide_legacy_duplicate_menus(env)
+    from .menu_localization import localize_accounting_menus
+    localize_accounting_menus(env)

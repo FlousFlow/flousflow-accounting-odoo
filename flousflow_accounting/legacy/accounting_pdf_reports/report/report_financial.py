@@ -1175,22 +1175,27 @@ class ReportFinancial(models.AbstractModel):
                         if account.get('account_type') == 'liability_payable' and account.get('non_trade')
                     )
                 category_name = {
-                    'asset_cash': _('Bank and Cash Accounts'),
-                    'asset_receivable': _('Receivables'),
-                    'asset_current': _('Current Assets'),
-                    'liability_payable': _('Payables'),
-                    'liability_current': _('Current Liabilities'),
+                    'asset_prepayments': source_label('Prepayments', 'المدفوعات المسددة مقدمًا'),
+                    'asset_fixed': source_label('Fixed Assets', 'الأصول الثابتة'),
+                    'asset_non_current': source_label('Non-current Assets', 'الأصول غير المتداولة'),
+                    'liability_credit_card': source_label('Credit Card', 'بطاقة الائتمان'),
+                    'liability_non_current': source_label('Non-current Liabilities', 'الالتزامات غير المتداولة'),
+                    'asset_cash': source_label('Bank and Cash Accounts', 'الحسابات البنكية والنقدية'),
+                    'asset_receivable': source_label('Receivables', 'المدينون'),
+                    'asset_current': source_label('Current Assets', 'الأصول المتداولة'),
+                    'liability_payable': source_label('Payables', 'الدائنون'),
+                    'liability_current': source_label('Current Liabilities', 'الالتزامات الجارية'),
                 }.get(account_type.type, account_type.name)
                 categories.append((account_type, category_accounts, category_name))
 
             if section.id == self.env.ref('flousflow_accounting.apr__account_financial_report_assets0').id:
-                line['name'] = _('ASSETS')
+                line['name'] = source_label('ASSETS', 'الأصول')
                 line['show_amount'] = False
                 lines.append(line)
                 current = [(record, accounts, name) for record, accounts, name in categories
                            if record.type in current_asset_types]
                 current_key = f"asset-current-{section.id}"
-                lines.append(amount_row(_('Current Assets'), 'group', current_key,
+                lines.append(amount_row(source_label('Current Assets', 'الأصول المتداولة'), 'group', current_key,
                                         line['level'] + 1,
                                         [account for _, accounts, _ in current for account in accounts]
                                         if source_template else [], show_amount=source_template))
@@ -1203,7 +1208,7 @@ class ReportFinancial(models.AbstractModel):
                     for account in accounts:
                         lines.append({**account, 'row_key': f"account-{account['account_id']}",
                                       'level': line['level'] + 3})
-                lines.append(amount_row(_('Total Current Assets'), 'total', f"asset-total-current-{section.id}",
+                lines.append(amount_row(source_label('Total Current Assets', 'إجمالي الأصول المتداولة'), 'total', f"asset-total-current-{section.id}",
                                         line['level'] + 1,
                                         [account for _, accounts, _ in current for account in accounts],
                                         extra_account_ids=account_ids_for_types(
@@ -1222,18 +1227,18 @@ class ReportFinancial(models.AbstractModel):
                     for account in accounts:
                         lines.append({**account, 'row_key': f"account-{account['account_id']}",
                                       'level': line['level'] + 2})
-                lines.append(amount_row(_('Total ASSETS'), 'total', f"asset-total-{section.id}",
+                lines.append(amount_row(source_label('Total ASSETS', 'إجمالي الأصول'), 'total', f"asset-total-{section.id}",
                                         line['level'], account_lines,
                                         extra_account_ids=account_ids_for_types(
                                             {record.type for record, _, _ in categories})))
             elif section.id == self.env.ref('flousflow_accounting.apr__account_financial_report_liability0').id:
-                line['name'] = _('LIABILITIES')
+                line['name'] = source_label('LIABILITIES', 'الالتزامات')
                 line['show_amount'] = False
                 lines.append(line)
                 current = [(record, accounts, name) for record, accounts, name in categories
                            if record.type in current_liability_types]
                 current_key = f"liability-current-{section.id}"
-                lines.append(amount_row(_('Current Liabilities'), 'group', current_key,
+                lines.append(amount_row(source_label('Current Liabilities', 'الالتزامات الجارية'), 'group', current_key,
                                         line['level'] + 1,
                                         [account for _, accounts, _ in current for account in accounts]
                                         if source_template else [], show_amount=source_template))
@@ -1246,7 +1251,7 @@ class ReportFinancial(models.AbstractModel):
                     for account in accounts:
                         lines.append({**account, 'row_key': f"account-{account['account_id']}",
                                       'level': line['level'] + 3})
-                lines.append(amount_row(_('Total Current Liabilities'), 'total',
+                lines.append(amount_row(source_label('Total Current Liabilities', 'إجمالي الالتزامات الجارية'), 'total',
                                         f"liability-total-current-{section.id}", line['level'] + 1,
                                         [account for _, accounts, _ in current for account in accounts],
                                         extra_account_ids=account_ids_for_types(
@@ -1262,12 +1267,12 @@ class ReportFinancial(models.AbstractModel):
                     for account in accounts:
                         lines.append({**account, 'row_key': f"account-{account['account_id']}",
                                       'level': line['level'] + 2})
-                lines.append(amount_row(_('Total LIABILITIES'), 'total', f"liability-total-{section.id}",
+                lines.append(amount_row(source_label('Total LIABILITIES', 'إجمالي الالتزامات'), 'total', f"liability-total-{section.id}",
                                         line['level'], account_lines,
                                         extra_account_ids=account_ids_for_types(
                                             {record.type for record, _, _ in categories})))
             elif section.id == self.env.ref('flousflow_accounting.apr__account_financial_report_equity0').id:
-                line['name'] = source_label('EQUITY', 'حقوق الملكية') if source_template else _('EQUITY (& EARNINGS)')
+                line['name'] = source_label('EQUITY', 'حقوق الملكية') if source_template else source_label('EQUITY (& EARNINGS)', 'حقوق الملكية والأرباح')
                 line['show_amount'] = False
                 lines.append(line)
                 equity_details_start = len(lines)
@@ -1284,7 +1289,7 @@ class ReportFinancial(models.AbstractModel):
                         'credit': value['credit'],
                         'balance': -value['balance'],
                     })
-                lines.append(amount_row(source_label('Retained Earnings', 'الأرباح المحتجزة') if source_template else _('Capital'), 'category', f"equity-accounts-{section.id}",
+                lines.append(amount_row(source_label('Retained Earnings', 'الأرباح المحتجزة') if source_template else source_label('Capital', 'رأس المال'), 'category', f"equity-accounts-{section.id}",
                                         line['level'] + 1, equity_lines,
                                         extra_account_ids=account_ids_for_types({'equity'})))
                 for account in equity_lines:
@@ -1293,7 +1298,7 @@ class ReportFinancial(models.AbstractModel):
 
                 earnings_key = f"earnings-{section.id}"
                 earnings_start = len(lines)
-                lines.append(amount_row(source_label('Unallocated Earnings', 'الأرباح غير المخصصة') if source_template else _('Earnings'), 'group', earnings_key,
+                lines.append(amount_row(source_label('Unallocated Earnings', 'الأرباح غير المخصصة') if source_template else source_label('Earnings', 'الأرباح'), 'group', earnings_key,
                                         line['level'] + 1, [], show_amount=False))
                 expanded_group_keys.append(earnings_key)
                 year_dates = company.compute_fiscalyear_dates(fields.Date.to_date(date_to))
@@ -1326,7 +1331,7 @@ class ReportFinancial(models.AbstractModel):
                     current_report_types = {'income', 'expense_direct_cost', 'expense'}
                 unreported_profit_loss_types = profit_loss_types - current_report_types
                 current_earning_line = {
-                    'name': _('Current Year Unallocated Earnings'), 'type': 'category',
+                    'name': source_label('Current Year Unallocated Earnings', 'أرباح السنة الحالية غير المخصصة'), 'type': 'category',
                     'row_key': f"current-year-earnings-{section.id}",
                     'level': line['level'] + 2, 'debit': sum(row.get('debit', 0.0) for row in current_pnl_accounts),
                     'credit': sum(row.get('credit', 0.0) for row in current_pnl_accounts),
@@ -1397,7 +1402,7 @@ class ReportFinancial(models.AbstractModel):
                 if detail_domains:
                     prior_row['detail_domain'] = list(Domain.OR(detail_domains))
                 lines.append(prior_row)
-                earnings_total = amount_row(source_label('Total Unallocated Earnings', 'إجمالي الأرباح غير المخصصة') if source_template else _('Total Earnings'), 'total',
+                earnings_total = amount_row(source_label('Total Unallocated Earnings', 'إجمالي الأرباح غير المخصصة') if source_template else source_label('Total Earnings', 'إجمالي الأرباح'), 'total',
                                             f"earnings-total-{section.id}", line['level'] + 1,
                                             [current_earning_line, prior_row])
                 lines.append(earnings_total)
@@ -1408,7 +1413,7 @@ class ReportFinancial(models.AbstractModel):
                     })
                     lines[earnings_start]['show_amount'] = True
                     lines[equity_details_start:] = lines[earnings_start:] + lines[equity_details_start:earnings_start]
-                lines.append(amount_row(source_label('Total EQUITY', 'إجمالي حقوق الملكية') if source_template else _('Total EQUITY (& EARNINGS)'), 'total',
+                lines.append(amount_row(source_label('Total EQUITY', 'إجمالي حقوق الملكية') if source_template else source_label('Total EQUITY (& EARNINGS)', 'إجمالي حقوق الملكية والأرباح'), 'total',
                                         f"equity-total-{section.id}", line['level'],
                                         equity_lines + [current_earning_line, prior_row]))
                 total_liabilities = next(
@@ -1416,7 +1421,7 @@ class ReportFinancial(models.AbstractModel):
                     f"liability-total-{self.env.ref('flousflow_accounting.apr__account_financial_report_liability0').id}"
                 )
                 total_equity = lines[-1]
-                lines.append(amount_row(_('LIABILITIES + EQUITY'), 'total',
+                lines.append(amount_row(source_label('LIABILITIES + EQUITY', 'الالتزامات وحقوق الملكية'), 'total',
                                         f"liabilities-equity-total-{section.id}", line['level'],
                                         [total_liabilities, total_equity]))
 
@@ -1534,6 +1539,7 @@ class ReportFinancial(models.AbstractModel):
                     }
         return {
             'name': report.display_name,
+            'balance_label': source_label('Balance', 'الرصيد'),
             'lines': [add_formula_info(line) for line in lines],
             'expanded_report_ids': [
                 line.get('row_key') or line.get('report_id')

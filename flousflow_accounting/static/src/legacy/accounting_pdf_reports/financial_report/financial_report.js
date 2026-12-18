@@ -243,7 +243,7 @@ export class FinancialReport extends Component {
 
     formatPeriodRange(dateFrom, dateTo, periodType) {
         if (!dateFrom || !dateTo) {
-            return _t("Balance");
+            return this.state.balanceLabel || _t("Balance");
         }
         const start = DateTime.fromISO(dateFrom);
         const end = DateTime.fromISO(dateTo);
@@ -374,6 +374,7 @@ export class FinancialReport extends Component {
                 this.state.dateTo = data.date_to;
             }
             this.state.title = data.name;
+            this.state.balanceLabel = data.balance_label;
             this.state.lines = data.lines;
             this.state.comparisonContext = data.comparison_context || false;
             this.state.comparisonContexts = data.comparison_contexts ||

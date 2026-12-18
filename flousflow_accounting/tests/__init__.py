@@ -23,3 +23,5 @@ for addon in pkgutil.iter_modules(legacy.__path__):
             # Add a unique alias because many source addons use the same test filename.
             alias = f"test_{addon.name}_{imported_name.removeprefix('test_')}"
             globals()[alias] = imported_module
+
+from . import test_menu_localization
