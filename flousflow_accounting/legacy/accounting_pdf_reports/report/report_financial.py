@@ -242,9 +242,103 @@ class ReportFinancial(models.AbstractModel):
             result[row['id']] = {key: float(row[key]) for key in ('balance', 'debit', 'credit')}
         return result
 
+    def _compute_source_cash_balance_sheet(self, accounts):
+        """Calculate cash recognition using the source balance-sheet conventions.
+
+        Bank and cash journals retain their posting dates. For moves with a
+        single receivable/payable account, allocate by reconciled amounts.
+        Multi-account receivable/payable moves retain each item's own matches.
+        """
+        result = {account.id: {'balance': 0.0, 'debit': 0.0, 'credit': 0.0} for account in accounts}
+        if not accounts:
+            return result
+        context = dict(self.env.context)
+        date_from = context.pop('date_from', False)
+        date_to = context.get('date_to')
+        context.pop('strict_range', None)
+        context.pop('tax_exigible', None)
+        move_lines = self.env['account.move.line'].with_context(context)
+        move_lines.flush_model()
+        tables, where, where_params = move_lines._query_get()
+        tables = tables.replace('"', '') if tables else 'account_move_line'
+        where = f' AND ({where})' if where.strip() else ''
+        params = [tuple(accounts.ids), *where_params]
+        direct_dates, partial_dates = [], []
+        for operator, value in [('>=', date_from), ('<=', date_to)]:
+            if value:
+                direct_dates.append(f'l.date {operator} %s')
+                params.append(value)
+        for operator, value in [('>=', date_from), ('<=', date_to)]:
+            if value:
+                partial_dates.append(f'p.max_date {operator} %s')
+                params.append(value)
+        direct_filter = ' AND '.join(direct_dates) or 'TRUE'
+        partial_filter = ' AND '.join(partial_dates) or 'TRUE'
+        precision = int(self.env.company.currency_id.decimal_places)
+        query = f"""
+            WITH eligible AS (
+                SELECT account_move_line.id, account_move_line.move_id,
+                       account_move_line.account_id, account_move_line.date,
+                       account_move_line.debit, account_move_line.credit,
+                       account_move_line.balance, a.account_type, j.type AS journal_type
+                  FROM {tables}
+                  JOIN account_account a ON a.id = account_move_line.account_id
+                  JOIN account_move m ON m.id = account_move_line.move_id
+                  JOIN account_journal j ON j.id = m.journal_id
+                 WHERE account_move_line.account_id IN %s {where}
+            ), terms AS (
+                SELECT t.move_id, SUM(ABS(t.balance)) AS total,
+                       COUNT(DISTINCT t.account_id) AS account_count
+                  FROM account_move_line t
+                  JOIN account_account a ON a.id = t.account_id
+                 WHERE t.move_id IN (SELECT move_id FROM eligible)
+                   AND a.account_type IN ('asset_receivable', 'liability_payable')
+                 GROUP BY t.move_id
+            ), recognized AS (
+                SELECT l.account_id, l.debit, l.credit, l.balance
+                  FROM eligible l LEFT JOIN terms d ON d.move_id = l.move_id
+                 WHERE (d.move_id IS NULL OR l.journal_type IN ('bank', 'cash'))
+                   AND {direct_filter}
+                UNION ALL
+                SELECT l.account_id,
+                       ROUND((l.debit * p.amount / NULLIF(d.total, 0))::numeric, {precision}),
+                       ROUND((l.credit * p.amount / NULLIF(d.total, 0))::numeric, {precision}),
+                       ROUND((l.balance * p.amount / NULLIF(d.total, 0))::numeric, {precision})
+                  FROM eligible l
+                  JOIN terms d ON d.move_id = l.move_id AND d.total != 0
+                  JOIN account_move_line t ON t.move_id = l.move_id
+                  JOIN account_account a ON a.id = t.account_id
+                  JOIN account_partial_reconcile p ON p.debit_move_id = t.id OR p.credit_move_id = t.id
+                 WHERE l.journal_type NOT IN ('bank', 'cash')
+                   AND a.account_type IN ('asset_receivable', 'liability_payable')
+                   AND (l.account_type NOT IN ('asset_receivable', 'liability_payable') OR d.account_count = 1)
+                   AND {partial_filter}
+                UNION ALL
+                SELECT l.account_id,
+                       CASE WHEN l.balance >= 0 THEN p.amount ELSE 0 END,
+                       CASE WHEN l.balance < 0 THEN p.amount ELSE 0 END,
+                       CASE WHEN l.balance >= 0 THEN p.amount ELSE -p.amount END
+                  FROM eligible l
+                  JOIN terms d ON d.move_id = l.move_id AND d.account_count <> 1
+                  JOIN account_partial_reconcile p ON p.debit_move_id = l.id OR p.credit_move_id = l.id
+                 WHERE l.journal_type NOT IN ('bank', 'cash')
+                   AND l.account_type IN ('asset_receivable', 'liability_payable')
+                   AND {partial_filter}
+            )
+            SELECT account_id AS id, SUM(debit) AS debit, SUM(credit) AS credit,
+                   SUM(balance) AS balance
+              FROM recognized GROUP BY account_id
+        """
+        self.env.cr.execute(query, [*params, *[value for value in (date_from, date_to) if value]])
+        for row in self.env.cr.dictfetchall():
+            result[row['id']] = {key: float(row[key]) for key in ('balance', 'debit', 'credit')}
+        return result
+
     def _compute_account_balance(self, accounts):
         """ compute the balance, debit and credit for the provided accounts
         """
+        if self.env.context.get('ff_report_cash_balance_sheet'):
+            return self._compute_source_cash_balance_sheet(accounts)
         if (self.env.context.get('ff_report_cash_basis')
                 and self.env.context.get('analytic_group_account_ids') is None):
             return self._compute_source_cash_balance(accounts)
@@ -552,6 +646,10 @@ class ReportFinancial(models.AbstractModel):
             'company_id': company.id,
             'journal_ids': journals.ids,
             'tax_exigible': bool(cash_basis),
+            'ff_report_cash_balance_sheet': bool(
+                cash_basis and report == self.env.ref('flousflow_accounting.apr__account_financial_report_balancesheet0')
+                and company.ff_financial_report_profile == 'operating'
+            ),
             'ff_report_cash_basis': bool(
                 cash_basis and report == profit_loss and company.ff_financial_report_profile == 'operating'
             ),
@@ -1465,11 +1563,11 @@ class ReportFinancial(models.AbstractModel):
             'cash_basis': bool(cash_basis),
             'cash_basis_warning': (
                 source_label(
-                    'Cash-basis balance sheet is not verified against the source. '
-                    'Displayed balances may reflect accrual accounting. Use accrual basis for verified figures.',
-                    'الميزانية على الأساس النقدي غير مطابقة للمصدر حتى الآن. '
-                    'قد تظهر الأرصدة على أساس الاستحقاق. استخدم أساس الاستحقاق للأرقام التي تم التحقق منها.',
-                ) if source_template and cash_basis and report != profit_loss else False
+                    'Cash-basis calculation has not been verified for this report.',
+                    'لم يتم التحقق من حساب الأساس النقدي لهذا التقرير.',
+                ) if source_template and cash_basis and report not in (
+                    profit_loss, self.env.ref('flousflow_accounting.apr__account_financial_report_balancesheet0')
+                ) else False
             ),
             'analytic_accounts': self.env['account.analytic.account'].search([
                 '|', ('company_id', '=', False), ('company_id', 'child_of', company.id),

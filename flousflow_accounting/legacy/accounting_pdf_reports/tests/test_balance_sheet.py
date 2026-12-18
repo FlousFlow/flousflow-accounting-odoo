@@ -601,16 +601,31 @@ class TestBalanceSheet(AccountTestInvoicingCommon):
         self.assertAlmostEqual(income('2025-01-01', '2025-01-31', True), 0.0)
         self.assertAlmostEqual(income('2025-02-01', '2025-02-28', True), 400.0)
 
-    def test_source_cash_balance_sheet_warns_and_cannot_be_exported(self):
-        from odoo.exceptions import UserError
-
+    def test_source_cash_balance_sheet_recognizes_partial_payment(self):
         self.env.company.ff_financial_report_profile = 'operating'
+        invoice = self.init_invoice('out_invoice', amounts=[1000.0], invoice_date='2025-01-15',
+                                    taxes=[], post=True)
+        bank = self.company_data['default_journal_bank']
+        outstanding = self.env['account.account'].create({
+            'code': '992093', 'name': 'Report test cash outstanding',
+            'account_type': 'asset_current', 'reconcile': True,
+        })
+        bank.inbound_payment_method_line_ids.payment_account_id = outstanding
+        self.env['account.payment.register'].with_context(
+            active_model='account.move', active_ids=invoice.ids,
+        ).create({'payment_date': '2025-02-10', 'journal_id': bank.id, 'amount': 400.0})._create_payments()
         engine = self.env['report.flousflow_accounting.apr__report_financial']
         balance = self.env.ref('flousflow_accounting.apr__account_financial_report_balancesheet0')
-        accrual = engine.get_interactive_data(balance.id, False, '2025-06-30')
-        cash = engine.get_interactive_data(balance.id, False, '2025-06-30', cash_basis=True)
-        self.assertFalse(accrual['cash_basis_warning'])
-        self.assertTrue(cash['cash_basis_warning'])
-        wizard = self.env['accounting.report'].new({})
-        with self.assertRaises(UserError):
-            wizard._prepare_export_data({}, cash)
+        receivable = invoice.line_ids.filtered(lambda line: line.account_id.account_type == 'asset_receivable').account_id
+
+        def cash_receivable(date):
+            return engine.with_context(
+                company_id=self.env.company.id, date_from=False, date_to=date,
+                state='posted', strict_range=False, journal_ids=invoice.journal_id.ids,
+                ff_report_cash_balance_sheet=True,
+            )._compute_account_balance(receivable)[receivable.id]['balance']
+
+        self.assertAlmostEqual(cash_receivable('2025-01-31'), 0.0)
+        self.assertAlmostEqual(cash_receivable('2025-02-28'), 400.0)
+        cash = engine.get_interactive_data(balance.id, False, '2025-02-28', cash_basis=True)
+        self.assertFalse(cash['cash_basis_warning'])
