@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_partner_form_health_jewel_compat" model="ir.ui.view">
+        <field name="name">res.partner.form.health.jewel.compat</field>
+        <field name="model">res.partner</field>
+        <field name="inherit_id" ref="base.view_partner_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='phone']" position="after">
+                <field name="mobile"/>
+            </xpath>
+            <xpath expr="//notebook" position="inside">
+                <page string="بيانات جوهرة الصحة">
+                    <group>
+                        <group string="المبيعات والمخزون">
+                            <field name="user_id"/>
+                            <field name="team_id"/>
+                            <field name="warehouse_id"/>
+                            <field name="analytic_account_id"/>
+                            <field name="x_sale_team_custom"/>
+                        </group>
+                        <group string="بيانات المصدر">
+                            <field name="is_customer"/>
+                            <field name="is_vendor"/>
+                            <field name="source_is_company"/>
+                            <field name="company_registry"/>
+                            <field name="title"/>
+                            <field name="x_id"/>
+                        </group>
+                    </group>
+                    <group string="العنوان الوطني والفوترة الإلكترونية">
+                        <field name="l10n_sa_edi_building_number"/>
+                        <field name="l10n_sa_edi_plot_identification"/>
+                        <field name="l10n_sa_additional_identification_scheme"/>
+                        <field name="l10n_sa_additional_identification_number"/>
+                    </group>
+                </page>
+            </xpath>
+        </field>
+    </record>
+</odoo>
