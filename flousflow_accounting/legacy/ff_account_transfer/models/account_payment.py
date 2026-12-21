@@ -294,7 +294,8 @@ class AccountPayment(models.Model):
                 payment._post_internal_transfer_direct()
             else:
                 super(AccountPayment, payment).action_post()
-                payment._auto_reconcile_open_invoices()
+                if not self.env.context.get('ff_skip_auto_reconcile'):
+                    payment._auto_reconcile_open_invoices()
         return True
 
     def action_cancel(self):
@@ -481,6 +482,14 @@ class PosConfig(models.Model):
 
 class AccountPaymentRegister(models.TransientModel):
     _inherit = 'account.payment.register'
+
+    def _post_payments(self, to_process, edit_mode=False):
+        # The register wizard reconciles its selected lines after posting.
+        # Do not let the standalone FIFO allocation consume those payments first.
+        wizard = self.with_context(ff_skip_auto_reconcile=True)
+        return super(AccountPaymentRegister, wizard)._post_payments(
+            to_process, edit_mode=edit_mode
+        )
 
     salesperson_id = fields.Many2one(
         'res.users',

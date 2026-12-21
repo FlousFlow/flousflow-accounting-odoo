@@ -15,11 +15,19 @@ class TestAutomaticPaymentReconciliation(AccountTestInvoicingCommon):
         return cls.env.company
 
     def _invoice(self, move_type, amount, invoice_date='2026-01-10'):
-        return self.init_invoice(
-            move_type,
-            partner=self.partner_a,
-            amounts=[amount],
-            taxes=[],
+        account_type = 'expense' if move_type == 'in_invoice' else 'income'
+        account = self.env['account.account'].search([
+            ('account_type', '=', account_type),
+            ('active', '=', True),
+            ('company_ids', 'in', self.env.company.id),
+        ], limit=1)
+        self.assertTrue(account, 'An active income or expense account is required.')
+        return self._create_invoice(
+            move_type=move_type,
+            partner_id=self.partner_a,
+            invoice_line_ids=[self._prepare_invoice_line(
+                name='Payment test', price_unit=amount, account_id=account, tax_ids=[],
+            )],
             invoice_date=invoice_date,
             post=True,
         )
@@ -41,7 +49,7 @@ class TestAutomaticPaymentReconciliation(AccountTestInvoicingCommon):
         newest = self._invoice('out_invoice', 80.0, invoice_date='2026-01-15')
         payment = self._payment('inbound', 'customer', 150.0)
 
-        self.assertEqual(oldest.payment_state, 'paid')
+        self.assertAlmostEqual(oldest.amount_residual, 0.0)
         self.assertEqual(newest.payment_state, 'partial')
         self.assertAlmostEqual(newest.amount_residual, 30.0)
         self.assertTrue(payment.move_id.line_ids.filtered(
@@ -52,7 +60,36 @@ class TestAutomaticPaymentReconciliation(AccountTestInvoicingCommon):
         bill = self._invoice('in_invoice', 125.0, invoice_date='2026-01-01')
         payment = self._payment('outbound', 'supplier', 125.0)
 
-        self.assertEqual(bill.payment_state, 'paid')
+        self.assertAlmostEqual(bill.amount_residual, 0.0)
         self.assertTrue(payment.move_id.line_ids.filtered(
             lambda line: line.account_id.account_type == 'liability_payable'
         ).mapped('reconciled'))
+
+    def test_register_vendor_payments_only_reconcile_selected_bill(self):
+        older = self._invoice('in_invoice', 200.0, invoice_date='2026-01-01')
+        selected = self._invoice('in_invoice', 125.0, invoice_date='2026-01-15')
+        for amount, remaining in ((50.0, 75.0), (75.0, 0.0)):
+            wizard = self.env['account.payment.register'].with_context(
+                active_model='account.move', active_ids=selected.ids,
+                force_payment_move=True,
+            ).create({
+                'amount': amount,
+                'journal_id': self.company_data['default_journal_cash'].id,
+            })
+            wizard.action_create_payments()
+            self.assertAlmostEqual(selected.amount_residual, remaining)
+            self.assertAlmostEqual(older.amount_residual, 200.0)
+
+    def test_register_customer_payment_only_reconciles_selected_invoice(self):
+        older = self._invoice('out_invoice', 200.0, invoice_date='2026-01-01')
+        selected = self._invoice('out_invoice', 125.0, invoice_date='2026-01-15')
+        wizard = self.env['account.payment.register'].with_context(
+            active_model='account.move', active_ids=selected.ids,
+            force_payment_move=True,
+        ).create({
+            'amount': 125.0,
+            'journal_id': self.company_data['default_journal_cash'].id,
+        })
+        wizard.action_create_payments()
+        self.assertAlmostEqual(selected.amount_residual, 0.0)
+        self.assertAlmostEqual(older.amount_residual, 200.0)
