@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="account_payment_list_sales_team" model="ir.ui.view">
+        <field name="name">account.payment.list.sales.team</field>
+        <field name="model">account.payment</field>
+        <field name="inherit_id" ref="account.view_account_payment_tree"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='partner_id']" position="after">
+                <field name="sales_team_id" string="فريق المبيعات" optional="show"
+                       column_invisible="context.get('default_partner_type') == 'supplier'"/>
+            </xpath>
+        </field>
+    </record>
+    <record id="account_payment_search_sales_team" model="ir.ui.view">
+        <field name="name">account.payment.search.sales.team</field>
+        <field name="model">account.payment</field>
+        <field name="inherit_id" ref="account.view_account_payment_search"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='partner_id']" position="after">
+                <field name="sales_team_id" string="فريق المبيعات"/>
+            </xpath>
+            <xpath expr="//filter[@name='partner']" position="after">
+                <filter name="group_by_sales_team" string="فريق المبيعات"
+                        context="{'group_by': 'sales_team_id'}"/>
+            </xpath>
+        </field>
+    </record>
+</odoo>
