@@ -93,3 +93,23 @@ class TestAutomaticPaymentReconciliation(AccountTestInvoicingCommon):
         wizard.action_create_payments()
         self.assertAlmostEqual(selected.amount_residual, 0.0)
         self.assertAlmostEqual(older.amount_residual, 200.0)
+
+    def test_pos_payment_leaves_reconciliation_to_session(self):
+        invoice = self._invoice('out_invoice', 125.0, invoice_date='2026-01-01')
+        config = self.env['pos.config'].create({'name': 'Payment reconciliation test'})
+        session = self.env['pos.session'].create({'config_id': config.id})
+        payment = self.env['account.payment'].with_context(force_payment_move=True).create({
+            'payment_type': 'inbound',
+            'partner_type': 'customer',
+            'partner_id': self.partner_a.id,
+            'amount': 125.0,
+            'journal_id': self.company_data['default_journal_cash'].id,
+            'pos_session_id': session.id,
+        })
+        payment.action_post()
+        self.assertAlmostEqual(invoice.amount_residual, 125.0)
+        receivable = payment.move_id.line_ids.filtered(
+            lambda line: line.account_id.account_type == 'asset_receivable'
+        )
+        self.assertTrue(receivable)
+        self.assertFalse(any(receivable.mapped('reconciled')))

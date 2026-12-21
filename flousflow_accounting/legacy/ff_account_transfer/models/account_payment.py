@@ -125,7 +125,10 @@ class AccountPayment(models.Model):
         move_line = self.env['account.move.line']
         valid_accounts = ('asset_receivable', 'liability_payable')
         for payment in self.filtered(
-            lambda pay: pay.partner_id and not pay.is_internal_transfer and pay.move_id
+            lambda pay: (
+                pay.partner_id and not pay.is_internal_transfer
+                and not pay.pos_session_id and pay.move_id
+            )
         ):
             payment_lines = payment.move_id.line_ids.filtered(
                 lambda line: (
