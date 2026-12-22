@@ -1,0 +1,16 @@
+<odoo>
+    <record id="journal_entry_search_amount_description" model="ir.ui.view">
+        <field name="name">account.move.search.amount.description</field>
+        <field name="model">account.move</field>
+        <field name="inherit_id" ref="account.view_account_move_filter"/>
+        <field name="arch" type="xml">
+            <xpath expr="//search/field[@name='amount_total']" position="attributes">
+                <attribute name="string">Entry Total</attribute>
+            </xpath>
+            <xpath expr="//search/field[@name='ref']" position="after">
+                <field name="ref" string="Entry Description"
+                       filter_domain="['|', '|', ('ref', 'ilike', self), ('line_ids.name', 'ilike', self), ('narration', 'ilike', self)]"/>
+            </xpath>
+        </field>
+    </record>
+</odoo>

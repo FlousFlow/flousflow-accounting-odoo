@@ -16269,3 +16269,13 @@ msgstr "إزالة الشريك"
 #: code:addons/flousflow_accounting/legacy/accounting_pdf_reports/report/report_customer_statement.py:0
 msgid "Grand Total"
 msgstr "الإجمالي العام"
+
+#. module: flousflow_accounting
+#: model_terms:ir.ui.view,arch_db:flousflow_accounting.journal_entry_search_amount_description
+msgid "Entry Total"
+msgstr "إجمالي القيد"
+
+#. module: flousflow_accounting
+#: model_terms:ir.ui.view,arch_db:flousflow_accounting.journal_entry_search_amount_description
+msgid "Entry Description"
+msgstr "وصف القيد"
