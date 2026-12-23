@@ -3,11 +3,12 @@
 import { _t } from "@web/core/l10n/translation";
 import { registry } from "@web/core/registry";
 import { useService } from "@web/core/utils/hooks";
-import { formatMonetary } from "@web/views/fields/formatters";
+import { formatFloat } from "@web/views/fields/formatters";
 import { standardActionServiceProps } from "@web/webclient/actions/action_plugin";
-import { Component, onWillStart, proxy, useProps } from "@odoo/owl";
+import { Component, onWillStart, onMounted, onWillUnmount, proxy, useProps } from "@odoo/owl";
 
 const { DateTime } = luxon;
+const DIVISORS = { unit: 1, rounded: 1, thousand: 1000, million: 1000000 };
 
 export class TrialBalance extends Component {
     static template = "flousflow_accounting.apr__TrialBalance";
@@ -17,57 +18,64 @@ export class TrialBalance extends Component {
         this.orm = useService("orm");
         this.action = useService("action");
         this.notification = useService("notification");
-        const today = DateTime.now();
+        this.requestSequence = 0;
         this.state = proxy({
-            periodType: "month",
-            periodAnchor: today.toISODate(),
-            periodPickerOpen: false,
-            dateFrom: "",
-            dateTo: "",
-            customDateFrom: "",
-            customDateTo: "",
-            customDateError: "",
-            search: "",
-            targetMove: "posted",
-            cashBasis: false,
-            displayAccount: "movement",
-            comparison: false,
-            scale: "unit",
-            journals: [],
-            journalIds: false,
-            filterOpen: false,
-            loading: true,
-            lines: [],
-            totals: {},
-            draftCount: 0,
-            dismissedDraftWarning: false,
-            companyId: false,
-            companyName: "",
-            currencyId: false,
+            periodType: "month", periodAnchor: DateTime.now().toISODate(),
+            dateFrom: "", dateTo: "", customDateFrom: "", customDateTo: "", customDateError: "",
+            search: "", targetMove: "posted", cashBasis: false, displayAccount: "movement",
+            comparisonMode: "none", comparisonCount: 1, comparisonFrom: "", comparisonTo: "",
+            draftComparisonMode: "none", draftComparisonCount: 1, draftComparisonFrom: "", draftComparisonTo: "",
+            editingCustomPeriod: false,
+            scale: "unit", journals: [], journalIds: false, menu: "", loading: true,
+            lines: [], periods: [], draftCount: 0, dismissedDraftWarning: false,
+            companyId: false, companyName: "", currencyId: false,
+            openingFiscalStart: "", closingFiscalStart: "",
+        });
+        this.onOutsideClick = (event) => {
+            if (!event.target.closest(".ff_tb_dropdown")) this.state.menu = "";
+        };
+        this.onKeyDown = (event) => {
+            if (event.key === "Escape") this.state.menu = "";
+        };
+        onMounted(() => {
+            window.addEventListener("click", this.onOutsideClick);
+            window.addEventListener("keydown", this.onKeyDown);
+        });
+        onWillUnmount(() => {
+            window.removeEventListener("click", this.onOutsideClick);
+            window.removeEventListener("keydown", this.onKeyDown);
         });
         onWillStart(() => this.loadReport());
     }
 
+    get options() {
+        return {
+            period_type: this.state.periodType, period_anchor: this.state.periodAnchor,
+            custom_date_from: this.state.dateFrom || this.state.customDateFrom,
+            custom_date_to: this.state.dateTo || this.state.customDateTo,
+            target_move: this.state.targetMove, journal_ids: this.state.journalIds,
+            display_account: this.state.displayAccount, cash_basis: this.state.cashBasis,
+            comparison: this.state.comparisonMode !== "none",
+            comparison_mode: this.state.comparisonMode, comparison_count: this.state.comparisonCount,
+            comparison_from: this.state.comparisonFrom, comparison_to: this.state.comparisonTo,
+        };
+    }
+
     get periodLabel() {
-        if (this.state.periodType === "custom") {
-            return `${DateTime.fromISO(this.state.dateFrom).toLocaleString(DateTime.DATE_MED)} – ${DateTime.fromISO(this.state.dateTo).toLocaleString(DateTime.DATE_MED)}`;
-        }
+        if (this.state.periodType === "custom") return `${this.state.dateFrom} – ${this.state.dateTo}`;
         return this.getPeriodOptionLabel(this.state.periodType);
     }
 
-    getPeriodOptionLabel(periodType) {
+    getPeriodOptionLabel(type) {
         const anchor = DateTime.fromISO(this.state.periodAnchor);
-        if (periodType === "month") return anchor.toFormat("LLLL yyyy");
-        return periodType === "quarter" ? `Q${anchor.quarter} ${anchor.year}` : `FY ${anchor.year}`;
+        if (type === "month") return anchor.toFormat("LLLL yyyy");
+        if (type === "quarter") return `Q${anchor.quarter} ${anchor.year}`;
+        return String(anchor.year);
     }
 
-    get periodColumnLabel() {
-        if (this.state.periodType !== "custom" && this.state.dateFrom.slice(0, 7) === this.state.dateTo.slice(0, 7)) {
-            return DateTime.fromISO(this.state.dateFrom).toFormat("LLLL yyyy");
-        }
-        const from = DateTime.fromISO(this.state.dateFrom);
-        const to = DateTime.fromISO(this.state.dateTo);
-        return `${from.toLocaleString(DateTime.DATE_MED)} – ${to.toLocaleString(DateTime.DATE_MED)}`;
+    get comparisonLabel() {
+        return { none: _t("Comparison"), previous: _t("Previous Period"),
+            year: _t("Same Period Last Year"), custom: _t("Custom Dates") }[this.state.comparisonMode];
     }
 
     get visibleLines() {
@@ -78,93 +86,130 @@ export class TrialBalance extends Component {
     }
 
     get visibleTotals() {
-        return this.visibleLines.reduce((totals, line) => {
-            for (const key of ["opening_balance", "debit", "credit", "balance",
-                "opening_balance_cmp", "debit_cmp", "credit_cmp", "balance_cmp"]) {
-                totals[key] = (totals[key] || 0) + (line[key] || 0);
-            }
-            return totals;
-        }, {});
+        const totals = { opening: 0, closing: 0,
+            periods: this.state.periods.map(() => ({ debit: 0, credit: 0 })) };
+        for (const line of this.visibleLines) {
+            totals.opening += line.report_opening_balance;
+            totals.closing += line.balance;
+            line.period_values.forEach((period, index) => {
+                totals.periods[index].debit += period.debit;
+                totals.periods[index].credit += period.credit;
+            });
+        }
+        return totals;
     }
 
     async loadReport() {
-        this.state.loading = true;
+        const sequence = ++this.requestSequence;
         try {
             const data = await this.orm.call(
-                "report.flousflow_accounting.apr__report_trialbalance",
-                "get_interactive_data",
-                [this.state.periodType, this.state.periodAnchor,
-                    this.state.customDateFrom, this.state.customDateTo,
-                    this.state.targetMove, this.state.journalIds,
-                    this.state.displayAccount, this.state.comparison, this.state.cashBasis]
+                "report.flousflow_accounting.apr__report_trialbalance", "get_interactive_data",
+                [this.options.period_type, this.options.period_anchor, this.options.custom_date_from,
+                    this.options.custom_date_to, this.options.target_move, this.options.journal_ids,
+                    this.options.display_account, this.options.comparison, this.options.cash_basis,
+                    this.options.comparison_mode, this.options.comparison_count,
+                    this.options.comparison_from, this.options.comparison_to]
             );
-            this.state.lines = data.lines;
-            this.state.totals = data.totals;
-            this.state.dateFrom = data.date_from;
-            this.state.dateTo = data.date_to;
-            this.state.journals = data.journals;
-            this.state.journalIds = data.journal_ids;
-            this.state.draftCount = data.draft_count;
-            this.state.companyId = data.company_id;
-            this.state.companyName = data.company_name;
-            this.state.currencyId = data.currency_id;
-            this.state.dismissedDraftWarning = false;
+            if (sequence !== this.requestSequence) return;
+            Object.assign(this.state, {
+                lines: data.lines, periods: data.periods, dateFrom: data.date_from, dateTo: data.date_to,
+                journals: data.journals, draftCount: data.draft_count, companyId: data.company_id,
+                currencyId: data.currency_id, companyName: data.company_name, dismissedDraftWarning: false,
+                openingFiscalStart: data.opening_fiscal_start, closingFiscalStart: data.closing_fiscal_start,
+            });
+            if (this.state.journalIds === false) this.state.journalIds = data.journal_ids;
             if (this.state.periodType !== "custom") {
                 this.state.customDateFrom = data.date_from;
                 this.state.customDateTo = data.date_to;
             }
         } catch (error) {
+            if (sequence !== this.requestSequence) return;
             this.notification.add(error.message || _t("The Trial Balance could not be loaded."), {
-                type: "danger",
-                sticky: true,
+                type: "danger", sticky: true,
             });
             this.state.lines = [];
+            this.state.periods = [];
         } finally {
-            this.state.loading = false;
+            if (sequence === this.requestSequence) this.state.loading = false;
         }
     }
 
-    async setPeriodType(periodType) {
-        this.state.periodType = periodType;
-        this.state.periodPickerOpen = true;
-        if (periodType === "custom") {
+    toggleMenu(menu) {
+        this.state.menu = this.state.menu === menu ? "" : menu;
+        if (this.state.menu === "comparison") {
+            this.state.draftComparisonMode = this.state.comparisonMode;
+            this.state.draftComparisonCount = this.state.comparisonCount;
+            this.state.draftComparisonFrom = this.state.comparisonFrom;
+            this.state.draftComparisonTo = this.state.comparisonTo;
+        }
+        if (this.state.menu === "period") {
+            this.state.editingCustomPeriod = this.state.periodType === "custom";
             this.state.customDateFrom = this.state.dateFrom;
             this.state.customDateTo = this.state.dateTo;
-            await this.applyCustomDateRange();
-        } else {
-            await this.loadReport();
         }
     }
 
-    async navigatePeriod(periodType, offset) {
-        const unit = { month: "months", quarter: "quarters", fiscal_year: "years" }[periodType];
-        if (!unit) return;
-        this.state.periodType = periodType;
+    async setPeriodType(type) {
+        this.state.editingCustomPeriod = type === "custom";
+        if (type === "custom") return;
+        this.state.periodType = type;
+        this.state.menu = "";
+        await this.loadReport();
+    }
+
+    async navigatePeriod(type, offset) {
+        const unit = { month: "months", quarter: "quarters", fiscal_year: "years" }[type];
+        this.state.periodType = type;
         this.state.periodAnchor = DateTime.fromISO(this.state.periodAnchor).plus({ [unit]: offset }).toISODate();
         await this.loadReport();
     }
 
-    async onCustomDateChange(key, event) {
-        this.state[key] = event.target.value;
+    async applyCustomDates() {
         const from = DateTime.fromISO(this.state.customDateFrom);
         const to = DateTime.fromISO(this.state.customDateTo);
-        if (!from.isValid || !to.isValid) {
-            this.state.customDateError = this.state.customDateFrom && this.state.customDateTo
-                ? _t("Enter valid start and end dates.") : "";
-            return;
-        }
-        if (from > to) {
-            this.state.customDateError = _t("The start date must be on or before the end date.");
+        if (!from.isValid || !to.isValid || from > to) {
+            this.state.customDateError = _t("Enter a valid date range.");
             return;
         }
         this.state.customDateError = "";
         this.state.periodType = "custom";
         this.state.periodAnchor = from.toISODate();
+        this.state.dateFrom = from.toISODate();
+        this.state.dateTo = to.toISODate();
+        this.state.menu = "";
         await this.loadReport();
     }
 
-    async applyCustomDateRange() {
-        return this.onCustomDateChange("customDateTo", { target: { value: this.state.customDateTo } });
+    async setComparison(mode) {
+        this.state.draftComparisonMode = mode;
+        if (mode === "custom") {
+            const start = DateTime.fromISO(this.state.dateFrom);
+            this.state.draftComparisonFrom ||= start.minus({ months: 1 }).startOf("month").toISODate();
+            this.state.draftComparisonTo ||= start.minus({ days: 1 }).toISODate();
+            return;
+        }
+        if (mode === "none") {
+            this.state.comparisonMode = "none";
+            this.state.menu = "";
+            await this.loadReport();
+        }
+    }
+
+    async applyComparison() {
+        const from = DateTime.fromISO(this.state.draftComparisonFrom);
+        const to = DateTime.fromISO(this.state.draftComparisonTo);
+        const count = Number(this.state.draftComparisonCount);
+        if ((this.state.draftComparisonMode === "custom" && (!from.isValid || !to.isValid || from > to)) ||
+            !Number.isInteger(count) || count < 1 || count > 12) {
+            this.notification.add(_t("Enter a valid comparison range or period count."), { type: "warning" });
+            return;
+        }
+        this.state.comparisonMode = this.state.draftComparisonMode;
+        this.state.comparisonCount = count;
+        this.state.comparisonFrom = this.state.draftComparisonFrom;
+        this.state.comparisonTo = this.state.draftComparisonTo;
+        this.state.menu = "";
+        await this.loadReport();
     }
 
     async onJournalChange(event) {
@@ -172,18 +217,14 @@ export class TrialBalance extends Component {
         await this.loadReport();
     }
 
+    amountClass(value) {
+        return "text-end ff_tb_amount " + (value < 0 ? "text-danger" : !value ? "text-muted" : "");
+    }
+
     formatAmount(value) {
-        const scales = {
-            unit: { divisor: 1, digits: [69, 2], suffix: "" },
-            rounded: { divisor: 1, digits: [69, 0], suffix: "" },
-            thousand: { divisor: 1000, digits: [69, 2], suffix: "k" },
-            million: { divisor: 1000000, digits: [69, 2], suffix: "M" },
-        };
-        const scale = scales[this.state.scale];
-        return `${formatMonetary((value || 0) / scale.divisor, {
-            currencyId: this.state.currencyId,
-            digits: scale.digits,
-        })}${scale.suffix}`;
+        return formatFloat((value || 0) / DIVISORS[this.state.scale], {
+            digits: [16, this.state.scale === "rounded" ? 0 : 2],
+        });
     }
 
     async openLineDetails(accountId, dateFrom, dateTo) {
@@ -191,29 +232,44 @@ export class TrialBalance extends Component {
         action.domain = [...(action.domain || []), ["account_id", "=", accountId],
             ["company_id", "child_of", this.state.companyId], ["date", "<=", dateTo]];
         if (dateFrom) action.domain.push(["date", ">=", dateFrom]);
-        if (Array.isArray(this.state.journalIds)) {
-            action.domain.push(["journal_id", "in", this.state.journalIds]);
-        }
-        if (this.state.targetMove === "posted") action.domain.push(["parent_state", "=", "posted"]);
+        if (Array.isArray(this.state.journalIds)) action.domain.push(["journal_id", "in", this.state.journalIds]);
+        action.domain.push(["parent_state", this.state.targetMove === "posted" ? "=" : "in",
+            this.state.targetMove === "posted" ? "posted" : ["draft", "posted"]]);
         return this.action.doAction(action);
     }
 
-    async openOpeningBalance(accountId) {
-        const cutoff = DateTime.fromISO(this.state.dateFrom).minus({ days: 1 }).toISODate();
-        return this.openLineDetails(accountId, false, cutoff);
+    openOpeningBalance(accountId) {
+        const cutoff = this.state.periods.reduce((min, period) => period.date_from < min ? period.date_from : min,
+            this.state.dateFrom);
+        const line = this.state.lines.find((item) => item.account_id === accountId);
+        const start = line?.include_initial_balance ? false : this.state.openingFiscalStart;
+        return this.openLineDetails(accountId, start, DateTime.fromISO(cutoff).minus({ days: 1 }).toISODate());
+    }
+
+    openAccountBalance(accountId) {
+        const line = this.state.lines.find((item) => item.account_id === accountId);
+        return this.openLineDetails(accountId, line?.include_initial_balance ? false : this.state.closingFiscalStart,
+            this.state.dateTo);
+    }
+
+    exportXlsx() {
+        const params = new URLSearchParams({
+            options: JSON.stringify(this.options), search: this.state.search, scale: this.state.scale,
+        });
+        const link = document.createElement("a");
+        link.href = `/accounting_pdf_reports/trial_balance/export?${params.toString()}`;
+        link.download = `trial-balance-${this.state.dateFrom}-to-${this.state.dateTo}.xlsx`;
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
     }
 
     async printReport() {
         const action = await this.action.loadAction("flousflow_accounting.apr__action_account_balance_menu");
-        action.context = {
-            ...action.context,
-            default_date_from: this.state.dateFrom,
-            default_date_to: this.state.dateTo,
-            default_target_move: this.state.targetMove,
-            default_journal_ids: this.state.journalIds,
-            default_display_account: this.state.displayAccount,
-            default_cash_basis: this.state.cashBasis,
-        };
+        action.context = { ...action.context, default_date_from: this.state.dateFrom,
+            default_date_to: this.state.dateTo, default_target_move: this.state.targetMove,
+            default_journal_ids: this.state.journalIds, default_display_account: this.state.displayAccount,
+            default_cash_basis: this.state.cashBasis };
         return this.action.doAction(action);
     }
 }

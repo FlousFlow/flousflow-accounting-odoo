@@ -2,151 +2,150 @@
 <templates xml:space="preserve">
     <t t-name="flousflow_accounting.apr__TrialBalance" owl="1">
         <div class="o_action ff_trial_balance">
-            <div class="ff_tb_toolbar">
-                <div class="ff_tb_title"><h2>Trial Balance</h2><span t-out="this.state.companyName"/></div>
-                <div class="d-flex align-items-center flex-wrap gap-2">
-                    <label class="visually-hidden" for="ff_tb_search">Search accounts</label>
-                    <input id="ff_tb_search" class="form-control ff_tb_search" type="search"
-                           placeholder="Search accounts" t-att-value="this.state.search"
+            <div class="o_control_panel ff_tb_toolbar">
+                <div class="ff_tb_controls">
+                    <button class="btn btn-primary" t-on-click="this.printReport"><i class="fa fa-print me-1"/>Print</button>
+                    <button class="btn btn-outline-secondary" t-on-click="this.exportXlsx"><i class="fa fa-file-excel-o me-1"/>XLSX</button>
+                    <h2>Trial Balance</h2>
+                    <input class="form-control ff_tb_search" type="search" placeholder="Search accounts"
+                           aria-label="Search accounts" t-att-value="this.state.search"
                            t-on-input="(ev) => this.state.search = ev.target.value"/>
-                    <div class="dropdown ff_tb_period_picker">
-                        <button class="btn btn-outline-secondary dropdown-toggle" type="button"
-                                t-on-click="() => this.state.periodPickerOpen = !this.state.periodPickerOpen">
+                    <div class="dropdown ff_tb_dropdown">
+                        <button class="btn btn-outline-secondary dropdown-toggle" t-on-click="() => this.toggleMenu('period')">
                             <i class="fa fa-calendar me-1"/><t t-out="this.periodLabel"/>
                         </button>
-                        <div t-if="this.state.periodPickerOpen" class="dropdown-menu show p-2 ff_tb_period_menu">
-                            <t t-foreach="['month', 'quarter', 'fiscal_year']" t-as="periodType" t-key="periodType">
-                                <div class="d-flex align-items-center gap-1 ff_tb_period_option">
-                                    <button t-att-class="'dropdown-item ' + (this.state.periodType === periodType ? 'active' : '')"
-                                            t-on-click="() => this.setPeriodType(periodType)">
-                                        <t t-if="periodType === 'month'">Month</t>
-                                        <t t-elif="periodType === 'quarter'">Quarter</t>
+                        <div t-if="this.state.menu === 'period'" class="dropdown-menu show p-2 ff_tb_menu">
+                            <t t-foreach="['month', 'quarter', 'fiscal_year']" t-as="type" t-key="type">
+                                <div class="ff_tb_option">
+                                    <button t-att-class="'dropdown-item ' + (this.state.periodType === type ? 'active' : '')"
+                                            t-on-click="() => this.setPeriodType(type)">
+                                        <t t-if="type === 'month'">Month</t>
+                                        <t t-elif="type === 'quarter'">Quarter</t>
                                         <t t-else="">Fiscal Year</t>
                                     </button>
-                                    <button class="btn btn-light btn-sm" t-att-aria-label="'Previous ' + periodType"
-                                            t-on-click="() => this.navigatePeriod(periodType, -1)"><i class="fa fa-chevron-left"/></button>
-                                    <span class="text-nowrap" t-out="this.getPeriodOptionLabel(periodType)"/>
-                                    <button class="btn btn-light btn-sm" t-att-aria-label="'Next ' + periodType"
-                                            t-on-click="() => this.navigatePeriod(periodType, 1)"><i class="fa fa-chevron-right"/></button>
+                                    <button class="btn btn-sm" aria-label="Previous period" t-on-click="() => this.navigatePeriod(type, -1)">‹</button>
+                                    <span t-out="this.getPeriodOptionLabel(type)"/>
+                                    <button class="btn btn-sm" aria-label="Next period" t-on-click="() => this.navigatePeriod(type, 1)">›</button>
                                 </div>
                             </t>
-                            <button t-att-class="'dropdown-item ' + (this.state.periodType === 'custom' ? 'active' : '')"
-                                    t-on-click="() => this.setPeriodType('custom')">Custom Dates</button>
-                            <div t-if="this.state.periodType === 'custom'" class="px-2 pt-2">
-                                <div class="d-flex align-items-center gap-2">
-                                    <input class="form-control form-control-sm" type="date" aria-label="Start Date"
-                                           t-att-value="this.state.customDateFrom"
-                                           t-on-change="(ev) => this.onCustomDateChange('customDateFrom', ev)"/>
-                                    <span>to</span>
-                                    <input class="form-control form-control-sm" type="date" aria-label="End Date"
-                                           t-att-value="this.state.customDateTo"
-                                           t-on-change="(ev) => this.onCustomDateChange('customDateTo', ev)"/>
-                                </div>
-                                <small t-if="this.state.customDateError" class="text-danger d-block mt-1"
-                                       t-out="this.state.customDateError"/>
+                            <button class="dropdown-item" t-on-click="() => this.setPeriodType('custom')">Custom Dates</button>
+                            <div t-if="this.state.editingCustomPeriod" class="p-2">
+                                <input class="form-control mb-1" type="date" aria-label="Start Date" t-att-value="this.state.customDateFrom" t-on-change="(ev) => this.state.customDateFrom = ev.target.value"/>
+                                <input class="form-control mb-1" type="date" aria-label="End Date" t-att-value="this.state.customDateTo" t-on-change="(ev) => this.state.customDateTo = ev.target.value"/>
+                                <small class="text-danger" t-out="this.state.customDateError"/>
+                                <button class="btn btn-primary" t-on-click="this.applyCustomDates">Apply</button>
                             </div>
                         </div>
                     </div>
-                    <button t-att-class="'btn ' + (this.state.comparison ? 'btn-primary' : 'btn-outline-secondary')"
-                            t-on-click="() => { this.state.comparison = !this.state.comparison; this.loadReport(); }">Comparison</button>
-                    <div class="dropdown">
-                        <button class="btn btn-outline-secondary dropdown-toggle ff_tb_entry_filter" type="button"
-                                t-on-click="() => this.state.filterOpen = !this.state.filterOpen">
-                            <i class="fa fa-sliders me-1"/><t t-if="this.state.targetMove === 'posted'">Posted Entries</t>
-                            <t t-else="">All Entries</t>, <t t-if="this.state.cashBasis">Cash Basis</t><t t-else="">Accrual Basis</t>
+                    <div class="dropdown ff_tb_dropdown">
+                        <button class="btn btn-outline-secondary dropdown-toggle" t-on-click="() => this.toggleMenu('comparison')"
+                                t-out="this.comparisonLabel"/>
+                        <div t-if="this.state.menu === 'comparison'" class="dropdown-menu show p-2 ff_tb_menu">
+                            <button class="dropdown-item" t-on-click="() => this.setComparison('none')">No Comparison</button>
+                            <button class="dropdown-item" t-on-click="() => this.setComparison('previous')">Previous Period</button>
+                            <button class="dropdown-item" t-on-click="() => this.setComparison('year')">Same Period Last Year</button>
+                            <button class="dropdown-item" t-on-click="() => this.setComparison('custom')">Custom Dates</button>
+                            <div t-if="this.state.draftComparisonMode === 'previous' or this.state.draftComparisonMode === 'year'" class="p-2">
+                                <label class="form-label">Number of periods</label>
+                                <input class="form-control" type="number" min="1" max="12" t-att-value="this.state.draftComparisonCount" t-on-change="(ev) => this.state.draftComparisonCount = +ev.target.value"/>
+                                <button class="btn btn-primary mt-2" t-on-click="this.applyComparison">Apply</button>
+                            </div>
+                            <div t-if="this.state.draftComparisonMode === 'custom'" class="p-2">
+                                <input class="form-control mb-1" type="date" aria-label="Comparison start" t-att-value="this.state.draftComparisonFrom" t-on-change="(ev) => this.state.draftComparisonFrom = ev.target.value"/>
+                                <input class="form-control mb-1" type="date" aria-label="Comparison end" t-att-value="this.state.draftComparisonTo" t-on-change="(ev) => this.state.draftComparisonTo = ev.target.value"/>
+                                <button class="btn btn-primary" t-on-click="this.applyComparison">Apply</button>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="dropdown ff_tb_dropdown">
+                        <button class="btn btn-outline-secondary dropdown-toggle" t-on-click="() => this.toggleMenu('filters')">
+                            <t t-if="this.state.targetMove === 'posted'">Posted Entries</t><t t-else="">All Entries</t>,
+                            <t t-if="this.state.cashBasis">Cash Basis</t><t t-else="">Accrual Basis</t>
                         </button>
-                        <div t-if="this.state.filterOpen" class="dropdown-menu show p-3 ff_tb_filters">
-                            <label class="form-check mb-2">
-                                <input class="form-check-input" type="radio" name="ff_tb_target_move"
-                                       t-att-checked="this.state.targetMove === 'posted'"
-                                       t-on-change="() => { this.state.targetMove = 'posted'; this.loadReport(); }"/>
-                                <span class="form-check-label">Posted Entries</span>
-                            </label>
-                            <label class="form-check mb-2">
-                                <input class="form-check-input" type="radio" name="ff_tb_target_move"
-                                       t-att-checked="this.state.targetMove === 'all'"
-                                       t-on-change="() => { this.state.targetMove = 'all'; this.loadReport(); }"/>
-                                <span class="form-check-label">All Entries</span>
-                            </label>
-                            <label class="form-check mb-2 ff_tb_cash_basis">
-                                <input class="form-check-input" type="checkbox"
-                                       t-att-checked="this.state.cashBasis"
-                                       t-on-change="() => { this.state.cashBasis = !this.state.cashBasis; this.loadReport(); }"/>
-                                <span class="form-check-label">Cash Basis Method</span>
-                            </label>
-                            <label class="form-label mt-2" for="ff_tb_display">Display Accounts</label>
-                            <select id="ff_tb_display" class="form-select mb-2" t-att-value="this.state.displayAccount"
+                        <div t-if="this.state.menu === 'filters'" class="dropdown-menu show p-3 ff_tb_menu">
+                            <label class="form-check"><input class="form-check-input" type="radio" name="ff_tb_state"
+                                t-att-checked="this.state.targetMove === 'posted'"
+                                t-on-change="() => { this.state.targetMove = 'posted'; this.loadReport(); }"/>Posted Entries</label>
+                            <label class="form-check"><input class="form-check-input" type="radio" name="ff_tb_state"
+                                t-att-checked="this.state.targetMove === 'all'"
+                                t-on-change="() => { this.state.targetMove = 'all'; this.loadReport(); }"/>All Entries</label>
+                            <label class="form-check"><input class="form-check-input" type="checkbox" t-att-checked="this.state.cashBasis"
+                                t-on-change="() => { this.state.cashBasis = !this.state.cashBasis; this.loadReport(); }"/>Cash Basis Method</label>
+                            <label class="form-label mt-2">Display Accounts</label>
+                            <select class="form-select" t-att-value="this.state.displayAccount"
                                     t-on-change="(ev) => { this.state.displayAccount = ev.target.value; this.loadReport(); }">
-                                <option value="movement">With movements</option>
-                                <option value="not_zero">With balance not equal to zero</option>
-                                <option value="all">All accounts</option>
+                                <option value="movement" t-att-selected="this.state.displayAccount === 'movement'">With movements</option>
+                                <option value="not_zero" t-att-selected="this.state.displayAccount === 'not_zero'">With balance not equal to zero</option>
+                                <option value="all" t-att-selected="this.state.displayAccount === 'all'">All accounts</option>
                             </select>
-                            <label class="form-label" for="ff_tb_journals">Journals</label>
-                            <select id="ff_tb_journals" class="form-select" multiple="multiple" size="6"
-                                    t-on-change="this.onJournalChange">
+                            <label class="form-label mt-2">Journals</label>
+                            <select class="form-select" multiple="multiple" size="5" t-on-change="this.onJournalChange">
                                 <option t-foreach="this.state.journals" t-as="journal" t-key="journal.id"
-                                        t-att-value="journal.id" t-att-selected="this.state.journalIds.includes(journal.id)"
+                                        t-att-value="journal.id" t-att-selected="this.state.journalIds and this.state.journalIds.includes(journal.id)"
                                         t-out="journal.name"/>
                             </select>
                         </div>
                     </div>
-                    <select class="form-select ff_tb_scale" aria-label="Display amounts" t-att-value="this.state.scale"
-                            t-on-change="(ev) => this.state.scale = ev.target.value">
-                        <option value="unit">In .$</option><option value="rounded">In $</option>
-                        <option value="thousand">In k$</option><option value="million">In M$</option>
+                    <select class="form-select ff_tb_scale" aria-label="Display amounts" t-att-value="this.state.scale" t-on-change="(ev) => this.state.scale = ev.target.value">
+                        <option value="unit" t-att-selected="this.state.scale === 'unit'">In units</option><option value="rounded" t-att-selected="this.state.scale === 'rounded'">Rounded</option>
+                        <option value="thousand" t-att-selected="this.state.scale === 'thousand'">In thousands</option><option value="million" t-att-selected="this.state.scale === 'million'">In millions</option>
                     </select>
-                    <button class="btn btn-primary" t-on-click="this.printReport"><i class="fa fa-print me-1"/>Print</button>
                 </div>
             </div>
             <div class="o_content">
                 <div t-if="this.state.draftCount and this.state.targetMove === 'posted' and !this.state.dismissedDraftWarning"
-                     class="alert alert-info d-flex align-items-center justify-content-between" role="status">
+                     class="alert alert-info d-flex justify-content-between" role="status">
                     <span>There are <strong t-out="this.state.draftCount"/> unposted Journal Entries prior to or included in this period.</span>
                     <button class="btn-close" aria-label="Close" t-on-click="() => this.state.dismissedDraftWarning = true"/>
                 </div>
                 <div t-if="this.state.loading" class="text-center p-5"><i class="fa fa-spinner fa-spin me-2"/>Loading…</div>
                 <div t-else="" class="ff_tb_table_wrap">
-                    <table class="table table-hover ff_tb_table">
+                    <table class="table table-borderless ff_tb_table">
                         <thead>
                             <tr>
-                                <th rowspan="2">Account</th>
-                                <th class="text-end" t-att-colspan="this.state.comparison ? 2 : 1">Opening Balance</th>
-                                <th class="text-center" t-att-colspan="this.state.comparison ? 4 : 2"><t t-out="this.periodColumnLabel"/></th>
-                                <th class="text-end" t-att-colspan="this.state.comparison ? 2 : 1">Ending Balance</th>
+                                <th rowspan="2">Account</th><th class="text-center">Opening Balance</th>
+                                <th t-foreach="this.state.periods" t-as="period" t-key="period_index" colspan="2"
+                                    class="text-center" t-out="period.label"/>
+                                <th class="text-center">Ending Balance</th>
                             </tr>
                             <tr>
                                 <th class="text-end">Balance</th>
-                                <th t-if="this.state.comparison" class="text-end">Previous Balance</th>
-                                <th class="text-end">Debit</th><th class="text-end">Credit</th>
-                                <th t-if="this.state.comparison" class="text-end">Previous Debit</th>
-                                <th t-if="this.state.comparison" class="text-end">Previous Credit</th>
+                                <t t-foreach="this.state.periods" t-as="period" t-key="period_index">
+                                    <th class="text-end">Debit</th><th class="text-end">Credit</th>
+                                </t>
                                 <th class="text-end">Balance</th>
-                                <th t-if="this.state.comparison" class="text-end">Previous Balance</th>
                             </tr>
                         </thead>
                         <tbody>
-                            <tr t-if="!this.visibleLines.length"><td t-att-colspan="this.state.comparison ? 9 : 5" class="text-center text-muted py-5">No data found</td></tr>
+                            <tr t-if="!this.visibleLines.length"><td t-att-colspan="3 + this.state.periods.length * 2"
+                                class="text-center text-muted py-4">No data found</td></tr>
                             <tr t-foreach="this.visibleLines" t-as="line" t-key="line.account_id">
-                                <td><button class="btn btn-link p-0 ff_tb_account" t-on-click="() => this.openOpeningBalance(line.account_id)"><t t-out="line.code"/> <t t-out="line.name"/></button></td>
-                                <td class="text-end"><button class="btn btn-link p-0" t-on-click="() => this.openOpeningBalance(line.account_id)" t-out="this.formatAmount(line.opening_balance)"/></td>
-                                <td t-if="this.state.comparison" class="text-end"><t t-out="this.formatAmount(line.opening_balance_cmp)"/></td>
-                                <td class="text-end"><button class="btn btn-link p-0" t-on-click="() => this.openLineDetails(line.account_id, this.state.dateFrom, this.state.dateTo)" t-out="this.formatAmount(line.debit)"/></td>
-                                <td class="text-end"><button class="btn btn-link p-0" t-on-click="() => this.openLineDetails(line.account_id, this.state.dateFrom, this.state.dateTo)" t-out="this.formatAmount(line.credit)"/></td>
-                                <td t-if="this.state.comparison" class="text-end"><t t-out="this.formatAmount(line.debit_cmp)"/></td>
-                                <td t-if="this.state.comparison" class="text-end"><t t-out="this.formatAmount(line.credit_cmp)"/></td>
-                                <td class="text-end"><button class="btn btn-link p-0 fw-semibold" t-on-click="() => this.openLineDetails(line.account_id, false, this.state.dateTo)" t-out="this.formatAmount(line.balance)"/></td>
-                                <td t-if="this.state.comparison" class="text-end"><t t-out="this.formatAmount(line.balance_cmp)"/></td>
+                                <td><button class="btn btn-link p-0" t-on-click="() => this.openAccountBalance(line.account_id)">
+                                    <t t-out="line.code"/> <t t-out="line.name"/>
+                                </button></td>
+                                <td t-att-class="this.amountClass(line.report_opening_balance)">
+                                    <button class="btn btn-link p-0" t-on-click="() => this.openOpeningBalance(line.account_id)"
+                                            t-out="this.formatAmount(line.report_opening_balance)"/>
+                                </td>
+                                <t t-foreach="line.period_values" t-as="value" t-key="value_index">
+                                    <td t-att-class="this.amountClass(value.debit)">
+                                        <button class="btn btn-link p-0" t-on-click="() => this.openLineDetails(line.account_id, this.state.periods[value_index].date_from, this.state.periods[value_index].date_to)"
+                                                t-out="this.formatAmount(value.debit)"/>
+                                    </td>
+                                    <td t-att-class="this.amountClass(value.credit)">
+                                        <button class="btn btn-link p-0" t-on-click="() => this.openLineDetails(line.account_id, this.state.periods[value_index].date_from, this.state.periods[value_index].date_to)"
+                                                t-out="this.formatAmount(value.credit)"/>
+                                    </td>
+                                </t>
+                                <td t-att-class="this.amountClass(line.balance) + ' fw-bold'" t-out="this.formatAmount(line.balance)"/>
                             </tr>
-                            <tr t-if="this.visibleLines.length" class="ff_tb_total">
-                                <td>Total</td>
-                                <td class="text-end"><t t-out="this.formatAmount(this.visibleTotals.opening_balance)"/></td>
-                                <td t-if="this.state.comparison" class="text-end"><t t-out="this.formatAmount(this.visibleTotals.opening_balance_cmp)"/></td>
-                                <td class="text-end"><t t-out="this.formatAmount(this.visibleTotals.debit)"/></td>
-                                <td class="text-end"><t t-out="this.formatAmount(this.visibleTotals.credit)"/></td>
-                                <td t-if="this.state.comparison" class="text-end"><t t-out="this.formatAmount(this.visibleTotals.debit_cmp)"/></td>
-                                <td t-if="this.state.comparison" class="text-end"><t t-out="this.formatAmount(this.visibleTotals.credit_cmp)"/></td>
-                                <td class="text-end"><t t-out="this.formatAmount(this.visibleTotals.balance)"/></td>
-                                <td t-if="this.state.comparison" class="text-end"><t t-out="this.formatAmount(this.visibleTotals.balance_cmp)"/></td>
+                            <tr t-if="this.visibleLines.length" class="ff_tb_total fw-bold">
+                                <td>Total</td><td t-att-class="this.amountClass(this.visibleTotals.opening)" t-out="this.formatAmount(this.visibleTotals.opening)"/>
+                                <t t-foreach="this.visibleTotals.periods" t-as="total" t-key="total_index">
+                                    <td t-att-class="this.amountClass(total.debit)" t-out="this.formatAmount(total.debit)"/>
+                                    <td t-att-class="this.amountClass(total.credit)" t-out="this.formatAmount(total.credit)"/>
+                                </t>
+                                <td t-att-class="this.amountClass(this.visibleTotals.closing)" t-out="this.formatAmount(this.visibleTotals.closing)"/>
                             </tr>
                         </tbody>
                     </table>

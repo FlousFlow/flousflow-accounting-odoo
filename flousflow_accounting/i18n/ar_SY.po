@@ -252,6 +252,8 @@ msgstr "<strong>مجموع</strong>"
 #: model_terms:ir.ui.view,arch_db:flousflow_accounting.apr__report_journal_entries
 #: model_terms:ir.ui.view,arch_db:flousflow_accounting.apr__report_partnerledger
 #: model_terms:ir.ui.view,arch_db:flousflow_accounting.apr__report_trialbalance
+#. odoo-javascript
+#: code:addons/flousflow_accounting/static/src/legacy/accounting_pdf_reports/trial_balance/trial_balance.xml:0
 msgid "Account"
 msgstr "حساب"
 
@@ -358,6 +360,8 @@ msgstr "الجميع"
 #: model_terms:ir.ui.view,arch_db:flousflow_accounting.apr__report_partnerledger
 #: model_terms:ir.ui.view,arch_db:flousflow_accounting.apr__report_tax
 #: model_terms:ir.ui.view,arch_db:flousflow_accounting.apr__report_trialbalance
+#. odoo-javascript
+#: code:addons/flousflow_accounting/static/src/legacy/accounting_pdf_reports/trial_balance/trial_balance.xml:0
 msgid "All Entries"
 msgstr "كافة القيود"
 
@@ -374,6 +378,8 @@ msgstr "كافة القيود المرحّلة"
 
 #. module: flousflow_accounting
 #: model_terms:ir.ui.view,arch_db:flousflow_accounting.apr__report_trialbalance
+#. odoo-javascript
+#: code:addons/flousflow_accounting/static/src/legacy/accounting_pdf_reports/trial_balance/trial_balance.xml:0
 msgid "All accounts"
 msgstr "جميع الحسابات"
 
@@ -420,6 +426,8 @@ msgstr "تنسيق تلقائي"
 #: model_terms:ir.ui.view,arch_db:flousflow_accounting.apr__report_general_ledger
 #: model_terms:ir.ui.view,arch_db:flousflow_accounting.apr__report_partnerledger
 #: model_terms:ir.ui.view,arch_db:flousflow_accounting.apr__report_trialbalance
+#. odoo-javascript
+#: code:addons/flousflow_accounting/static/src/legacy/accounting_pdf_reports/trial_balance/trial_balance.xml:0
 msgid "Balance"
 msgstr "الرصيد"
 
@@ -481,6 +489,8 @@ msgstr "شركة"
 
 #. module: flousflow_accounting
 #: model_terms:ir.ui.view,arch_db:flousflow_accounting.apr__accounting_report_view
+#. odoo-javascript
+#: code:addons/flousflow_accounting/static/src/legacy/accounting_pdf_reports/trial_balance/trial_balance.xml:0
 msgid "Comparison"
 msgstr "مقارنة"
 
@@ -519,6 +529,8 @@ msgstr "تم إنشاؤها على"
 #: model_terms:ir.ui.view,arch_db:flousflow_accounting.apr__report_journal_entries
 #: model_terms:ir.ui.view,arch_db:flousflow_accounting.apr__report_partnerledger
 #: model_terms:ir.ui.view,arch_db:flousflow_accounting.apr__report_trialbalance
+#. odoo-javascript
+#: code:addons/flousflow_accounting/static/src/legacy/accounting_pdf_reports/trial_balance/trial_balance.xml:0
 msgid "Credit"
 msgstr "الدائن"
 
@@ -569,6 +581,8 @@ msgstr "تواريخ"
 #: model_terms:ir.ui.view,arch_db:flousflow_accounting.apr__report_journal_entries
 #: model_terms:ir.ui.view,arch_db:flousflow_accounting.apr__report_partnerledger
 #: model_terms:ir.ui.view,arch_db:flousflow_accounting.apr__report_trialbalance
+#. odoo-javascript
+#: code:addons/flousflow_accounting/static/src/legacy/accounting_pdf_reports/trial_balance/trial_balance.xml:0
 msgid "Debit"
 msgstr "مدين"
 
@@ -576,6 +590,8 @@ msgstr "مدين"
 #: model:ir.model.fields,field_description:flousflow_accounting.field_account_balance_report__display_account
 #: model:ir.model.fields,field_description:flousflow_accounting.field_account_common_account_report__display_account
 #: model:ir.model.fields,field_description:flousflow_accounting.field_account_report_general_ledger__display_account
+#. odoo-javascript
+#: code:addons/flousflow_accounting/static/src/legacy/accounting_pdf_reports/trial_balance/trial_balance.xml:0
 msgid "Display Accounts"
 msgstr "عرض الحسابات"
 
@@ -826,6 +842,8 @@ msgstr ""
 #: model:ir.model.fields,field_description:flousflow_accounting.field_account_report_partner_ledger__journal_ids
 #: model:ir.model.fields,field_description:flousflow_accounting.field_account_tax_report_wizard__journal_ids
 #: model:ir.model.fields,field_description:flousflow_accounting.field_accounting_report__journal_ids
+#. odoo-javascript
+#: code:addons/flousflow_accounting/static/src/legacy/accounting_pdf_reports/trial_balance/trial_balance.xml:0
 msgid "Journals"
 msgstr "دفاتر اليومية"
 
@@ -1021,6 +1039,8 @@ msgstr ""
 #. module: flousflow_accounting
 #: model_terms:ir.ui.view,arch_db:flousflow_accounting.apr__account_aged_balance_view
 #: model_terms:ir.ui.view,arch_db:flousflow_accounting.apr__accounting_tax_report_view
+#. odoo-javascript
+#: code:addons/flousflow_accounting/static/src/legacy/accounting_pdf_reports/trial_balance/trial_balance.xml:0
 msgid "Print"
 msgstr "طباعة"
 
@@ -1220,6 +1240,8 @@ msgstr "العنوان 3 (غامق ، أصغر)"
 
 #. module: flousflow_accounting
 #: model_terms:ir.ui.view,arch_db:flousflow_accounting.apr__report_agedpartnerbalance
+#. odoo-javascript
+#: code:addons/flousflow_accounting/static/src/legacy/accounting_pdf_reports/trial_balance/trial_balance.xml:0
 msgid "Total"
 msgstr "مجموع"
 
@@ -1227,6 +1249,8 @@ msgstr "مجموع"
 #: model:ir.actions.act_window,name:flousflow_accounting.apr__action_account_balance_menu
 #: model:ir.actions.report,name:flousflow_accounting.apr__action_report_trial_balance
 #: model:ir.ui.menu,name:flousflow_accounting.apr__menu_general_balance_report
+#. odoo-javascript
+#: code:addons/flousflow_accounting/static/src/legacy/accounting_pdf_reports/trial_balance/trial_balance.xml:0
 msgid "Trial Balance"
 msgstr "ميزان المراجعة"
 
@@ -1268,6 +1292,8 @@ msgstr "مع رصيد لا يساوي 0"
 #. module: flousflow_accounting
 #: model_terms:ir.ui.view,arch_db:flousflow_accounting.apr__report_general_ledger
 #: model_terms:ir.ui.view,arch_db:flousflow_accounting.apr__report_trialbalance
+#. odoo-javascript
+#: code:addons/flousflow_accounting/static/src/legacy/accounting_pdf_reports/trial_balance/trial_balance.xml:0
 msgid "With balance not equal to zero"
 msgstr "مع رصيد لا يساوي الصفر"
 
@@ -1277,6 +1303,8 @@ msgstr "مع رصيد لا يساوي الصفر"
 #: model:ir.model.fields.selection,name:flousflow_accounting.selection__account_report_general_ledger__display_account__movement
 #: model_terms:ir.ui.view,arch_db:flousflow_accounting.apr__report_general_ledger
 #: model_terms:ir.ui.view,arch_db:flousflow_accounting.apr__report_trialbalance
+#. odoo-javascript
+#: code:addons/flousflow_accounting/static/src/legacy/accounting_pdf_reports/trial_balance/trial_balance.xml:0
 msgid "With movements"
 msgstr "مع الحركات"
 
@@ -2765,6 +2793,8 @@ msgstr "تقرير دفتر اليومية"
 #: model_terms:ir.ui.view,arch_db:flousflow_accounting.day__report_bankbook
 #: model_terms:ir.ui.view,arch_db:flousflow_accounting.day__report_cashbook
 #: model_terms:ir.ui.view,arch_db:flousflow_accounting.day__report_daybook
+#. odoo-javascript
+#: code:addons/flousflow_accounting/static/src/legacy/accounting_pdf_reports/trial_balance/trial_balance.xml:0
 msgid "Posted Entries"
 msgstr ""
 
@@ -3841,6 +3871,8 @@ msgstr ""
 #: model:ir.model,name:flousflow_accounting.model_account_fiscal_year
 #: model:ir.ui.menu,name:flousflow_accounting.fyi__menu_fiscal_year
 #: model_terms:ir.ui.view,arch_db:flousflow_accounting.fyi__res_config_settings_view_form
+#. odoo-javascript
+#: code:addons/flousflow_accounting/static/src/legacy/accounting_pdf_reports/trial_balance/trial_balance.xml:0
 msgid "Fiscal Year"
 msgstr "السنة المالية"
 
@@ -4297,17 +4329,119 @@ msgid "Rate"
 msgstr "المعدل"
 
 #. module: flousflow_accounting
+#. odoo-javascript
+#: code:addons/flousflow_accounting/static/src/legacy/accounting_pdf_reports/trial_balance/trial_balance.xml:0
 msgid "Month"
 msgstr "الشهر"
 
 #. module: flousflow_accounting
+#. odoo-javascript
+#: code:addons/flousflow_accounting/static/src/legacy/accounting_pdf_reports/trial_balance/trial_balance.xml:0
 msgid "Quarter"
 msgstr "ربع السنة"
 
 #. module: flousflow_accounting
+#. odoo-javascript
+#: code:addons/flousflow_accounting/static/src/legacy/accounting_pdf_reports/trial_balance/trial_balance.xml:0
 msgid "Custom Dates"
 msgstr "تواريخ مخصصة"
 
 #. module: flousflow_accounting
 msgid "Hide lines at 0"
 msgstr "إخفاء البنود التي قيمتها صفر"
+
+#. module: flousflow_accounting
+#. odoo-javascript
+#: code:addons/flousflow_accounting/static/src/legacy/accounting_pdf_reports/trial_balance/trial_balance.xml:0
+msgid "Search accounts"
+msgstr "البحث عن الحسابات"
+
+#. module: flousflow_accounting
+#. odoo-javascript
+#: code:addons/flousflow_accounting/static/src/legacy/accounting_pdf_reports/trial_balance/trial_balance.xml:0
+msgid "Previous Period"
+msgstr "الفترة السابقة"
+
+#. module: flousflow_accounting
+#. odoo-javascript
+#: code:addons/flousflow_accounting/static/src/legacy/accounting_pdf_reports/trial_balance/trial_balance.xml:0
+msgid "Same Period Last Year"
+msgstr "نفس الفترة من العام الماضي"
+
+#. module: flousflow_accounting
+#. odoo-javascript
+#: code:addons/flousflow_accounting/static/src/legacy/accounting_pdf_reports/trial_balance/trial_balance.xml:0
+msgid "No Comparison"
+msgstr "بدون مقارنة"
+
+#. module: flousflow_accounting
+#. odoo-javascript
+#: code:addons/flousflow_accounting/static/src/legacy/accounting_pdf_reports/trial_balance/trial_balance.xml:0
+msgid "Number of periods"
+msgstr "عدد الفترات"
+
+#. module: flousflow_accounting
+#. odoo-javascript
+#: code:addons/flousflow_accounting/static/src/legacy/accounting_pdf_reports/trial_balance/trial_balance.xml:0
+msgid "Apply"
+msgstr "تطبيق"
+
+#. module: flousflow_accounting
+#. odoo-javascript
+#: code:addons/flousflow_accounting/static/src/legacy/accounting_pdf_reports/trial_balance/trial_balance.xml:0
+msgid "Opening Balance"
+msgstr "الرصيد الافتتاحي"
+
+#. module: flousflow_accounting
+#. odoo-javascript
+#: code:addons/flousflow_accounting/static/src/legacy/accounting_pdf_reports/trial_balance/trial_balance.xml:0
+msgid "Ending Balance"
+msgstr "الرصيد النهائي"
+
+#. module: flousflow_accounting
+#. odoo-javascript
+#: code:addons/flousflow_accounting/static/src/legacy/accounting_pdf_reports/trial_balance/trial_balance.xml:0
+msgid "Cash Basis"
+msgstr "الأساس النقدي"
+
+#. module: flousflow_accounting
+#. odoo-javascript
+#: code:addons/flousflow_accounting/static/src/legacy/accounting_pdf_reports/trial_balance/trial_balance.xml:0
+msgid "Accrual Basis"
+msgstr "أساس الاستحقاق"
+
+#. module: flousflow_accounting
+#. odoo-javascript
+#: code:addons/flousflow_accounting/static/src/legacy/accounting_pdf_reports/trial_balance/trial_balance.xml:0
+msgid "Cash Basis Method"
+msgstr "الطريقة النقدية"
+
+#. module: flousflow_accounting
+#. odoo-javascript
+#: code:addons/flousflow_accounting/static/src/legacy/accounting_pdf_reports/trial_balance/trial_balance.xml:0
+msgid "In units"
+msgstr "بالوحدات"
+
+#. module: flousflow_accounting
+#. odoo-javascript
+#: code:addons/flousflow_accounting/static/src/legacy/accounting_pdf_reports/trial_balance/trial_balance.xml:0
+msgid "Rounded"
+msgstr "مقرب"
+
+#. module: flousflow_accounting
+#. odoo-javascript
+#: code:addons/flousflow_accounting/static/src/legacy/accounting_pdf_reports/trial_balance/trial_balance.xml:0
+msgid "In thousands"
+msgstr "بالآلاف"
+
+#. module: flousflow_accounting
+#. odoo-javascript
+#: code:addons/flousflow_accounting/static/src/legacy/accounting_pdf_reports/trial_balance/trial_balance.xml:0
+msgid "In millions"
+msgstr "بالملايين"
+
+#. module: flousflow_accounting
+#. odoo-javascript
+#: code:addons/flousflow_accounting/static/src/legacy/accounting_pdf_reports/trial_balance/trial_balance.xml:0
+msgid "No data found"
+msgstr "لا توجد بيانات"

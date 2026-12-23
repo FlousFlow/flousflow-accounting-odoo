@@ -46,3 +46,11 @@
 
 - Renamed the default journal search field to explicitly show that it accepts entry names, descriptions and amounts.
 - Verified the Arabic test UI with an amount and a description. The separate total search remains available for exact amounts.
+
+## 2026-12-23 — Trial Balance presentation and Excel, 20.0.1.0.154
+
+- Aligned the interactive table with the Enterprise reference: opening balance, debit and credit per selected period, and ending balance. Added period comparison modes and account search.
+- Opening and closing balances carry balance-sheet accounts forward and limit income and expense accounts to the applicable fiscal year. Accounts with opening balances remain visible in the movement view.
+- Added an authenticated XLSX export using the same report data, filters, display scale and search. Workbook amounts are numeric and the print layout repeats the headers.
+- Verified focused Odoo tests on an isolated copy of the Health Jewel database. Browser checks exercised comparison, search and Excel download with cached assets and a simplified localization response.
+- Enterprise and Community use separate databases. Full numeric parity requires matching company data and filters in both systems.
