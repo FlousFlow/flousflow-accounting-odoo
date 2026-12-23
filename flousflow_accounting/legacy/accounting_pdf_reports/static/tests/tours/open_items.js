@@ -16,11 +16,14 @@ registry.category("web_tour.tours").add("ff_open_items_report", {
                 const columns = [...document.querySelectorAll(".ff_open_items_table thead th")]
                     .map((cell) => cell.textContent.trim());
                 const expected = [
-                    "No Reminder", "Invoice Date", "Due Date", "Journal Item",
+                    "", "No Reminder", "Invoice Date", "Due Date",
                     "Amount", "Amount Currency", "Residual", "Residual Currency",
                 ];
                 if (JSON.stringify(columns) !== JSON.stringify(expected)) {
                     throw new Error(`Open Items columns differ from Enterprise: ${JSON.stringify(columns)}`);
+                }
+                if (!document.querySelector(".ff_open_items_total_row")) {
+                    throw new Error("Open Items total row is missing.");
                 }
                 document.querySelector(".ff_open_items_toolbar button[aria-label='Report options']").click();
             },

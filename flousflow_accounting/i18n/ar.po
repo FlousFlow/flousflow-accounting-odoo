@@ -266,6 +266,9 @@ msgstr ""
 #. module: flousflow_accounting
 #: model:ir.ui.menu,name:flousflow_accounting.acc__menu_review_open_items
 #: model:ir.ui.menu,name:flousflow_accounting.rec__menu_open_items_reconciliation
+#. odoo-javascript
+#. odoo-javascript
+#: code:addons/flousflow_accounting/static/src/legacy/accounting_pdf_reports/open_items/open_items.js:0
 msgid "Open Items"
 msgstr "البنود المفتوحة"
 
@@ -481,11 +484,17 @@ msgstr "القيود المستهدفة"
 #. module: flousflow_accounting
 #. odoo-javascript
 #: code:addons/flousflow_accounting/static/src/legacy/accounting_pdf_reports/customer_statement/customer_statement.xml:0
+#. odoo-javascript
+#. odoo-javascript
+#: code:addons/flousflow_accounting/static/src/legacy/accounting_pdf_reports/open_items/open_items.js:0
 msgid "Posted Entries"
 msgstr "القيود المُرحّلة"
 
 #. module: flousflow_accounting
 #. odoo-javascript
+#. odoo-javascript
+#. odoo-javascript
+#: code:addons/flousflow_accounting/static/src/legacy/accounting_pdf_reports/open_items/open_items.js:0
 msgid "All Entries"
 msgstr "كافة القيود"
 #: code:addons/flousflow_accounting/static/src/legacy/accounting_pdf_reports/customer_statement/customer_statement.xml:0
@@ -542,24 +551,36 @@ msgstr "المبلغ بالعملة"
 #. module: flousflow_accounting
 #. odoo-javascript
 #: code:addons/flousflow_accounting/static/src/legacy/accounting_pdf_reports/customer_statement/customer_statement.xml:0
+#. odoo-javascript
+#. odoo-javascript
+#: code:addons/flousflow_accounting/static/src/legacy/accounting_pdf_reports/open_items/open_items.js:0
 msgid "In .$"
 msgstr "في .$"
 
 #. module: flousflow_accounting
 #. odoo-javascript
 #: code:addons/flousflow_accounting/static/src/legacy/accounting_pdf_reports/customer_statement/customer_statement.xml:0
+#. odoo-javascript
+#. odoo-javascript
+#: code:addons/flousflow_accounting/static/src/legacy/accounting_pdf_reports/open_items/open_items.js:0
 msgid "In $"
 msgstr "في $"
 
 #. module: flousflow_accounting
 #. odoo-javascript
 #: code:addons/flousflow_accounting/static/src/legacy/accounting_pdf_reports/customer_statement/customer_statement.xml:0
+#. odoo-javascript
+#. odoo-javascript
+#: code:addons/flousflow_accounting/static/src/legacy/accounting_pdf_reports/open_items/open_items.js:0
 msgid "In k$"
 msgstr "في ألف $"
 
 #. module: flousflow_accounting
 #. odoo-javascript
 #: code:addons/flousflow_accounting/static/src/legacy/accounting_pdf_reports/customer_statement/customer_statement.xml:0
+#. odoo-javascript
+#. odoo-javascript
+#: code:addons/flousflow_accounting/static/src/legacy/accounting_pdf_reports/open_items/open_items.js:0
 msgid "In M$"
 msgstr "في مليون $"
 
@@ -597,6 +618,9 @@ msgstr "الإجمالي"
 #. module: flousflow_accounting
 #. odoo-javascript
 #: code:addons/flousflow_accounting/static/src/legacy/accounting_pdf_reports/customer_statement/customer_statement.xml:0
+#. odoo-javascript
+#. odoo-javascript
+#: code:addons/flousflow_accounting/static/src/legacy/accounting_pdf_reports/open_items/open_items.js:0
 msgid "Print"
 msgstr "طباعة"
 
@@ -685,6 +709,9 @@ msgstr "النسبة المئوية"
 #. odoo-javascript
 #: code:addons/flousflow_accounting/static/src/legacy/accounting_pdf_reports/customer_statement/customer_statement.xml:0
 #: model_terms:ir.ui.view,arch_db:flousflow_accounting.apr__report_customer_statement
+#. odoo-javascript
+#. odoo-javascript
+#: code:addons/flousflow_accounting/static/src/legacy/accounting_pdf_reports/open_items/open_items.js:0
 msgid "Amount"
 msgstr "المبلغ"
 
@@ -2316,6 +2343,9 @@ msgstr "التقرير الأصلي"
 #: model_terms:ir.ui.view,arch_db:flousflow_accounting.apr__report_journal
 #: model_terms:ir.ui.view,arch_db:flousflow_accounting.apr__report_journal_entries
 #: model_terms:ir.ui.view,arch_db:flousflow_accounting.apr__report_customer_statement
+#. odoo-javascript
+#. odoo-javascript
+#: code:addons/flousflow_accounting/static/src/legacy/accounting_pdf_reports/open_items/open_items.js:0
 msgid "Partner"
 msgstr "الشريك"
 #: code:addons/flousflow_accounting/static/src/legacy/accounting_pdf_reports/customer_statement/customer_statement.xml:0
@@ -2363,6 +2393,9 @@ msgstr "الشركاء"
 #. odoo-javascript
 #: model:account.account.type,name:flousflow_accounting.apr__data_account_type_payable
 #: model:ir.model.fields.selection,name:flousflow_accounting.selection__account_account_type__type__liability_payable
+#. odoo-javascript
+#. odoo-javascript
+#: code:addons/flousflow_accounting/static/src/legacy/accounting_pdf_reports/open_items/open_items.js:0
 msgid "Payable"
 msgstr "ذمم دائنة"
 #: code:addons/flousflow_accounting/static/src/legacy/accounting_pdf_reports/customer_statement/customer_statement.js:0
@@ -2454,6 +2487,9 @@ msgstr "الأرباح والخسائر"
 #. odoo-javascript
 #: model:account.account.type,name:flousflow_accounting.apr__data_account_type_receivable
 #: model:ir.model.fields.selection,name:flousflow_accounting.selection__account_account_type__type__asset_receivable
+#. odoo-javascript
+#. odoo-javascript
+#: code:addons/flousflow_accounting/static/src/legacy/accounting_pdf_reports/open_items/open_items.js:0
 msgid "Receivable"
 msgstr "ذمم مدينة"
 #: code:addons/flousflow_accounting/static/src/legacy/accounting_pdf_reports/customer_statement/customer_statement.js:0
@@ -3012,6 +3048,9 @@ msgstr "القيمة"
 #. module: flousflow_accounting
 #. odoo-javascript
 #: code:addons/flousflow_accounting/legacy/accounting_pdf_reports/static/src/customer_statement/customer_statement.js:0
+#. odoo-javascript
+#. odoo-javascript
+#: code:addons/flousflow_accounting/static/src/legacy/accounting_pdf_reports/open_items/open_items.js:0
 msgid "Trade Partners"
 msgstr "الشركاء التجاريون"
 #: code:addons/flousflow_accounting/static/src/legacy/accounting_pdf_reports/customer_statement/customer_statement.js:0
@@ -8690,6 +8729,9 @@ msgstr ""
 #: code:addons/flousflow_accounting/static/src/legacy/accounting_pdf_reports/customer_statement/customer_statement.xml:0
 #: model_terms:ir.ui.view,arch_db:flousflow_accounting.chk__check_pages
 #: model_terms:ir.ui.view,arch_db:flousflow_accounting.apr__report_customer_statement
+#. odoo-javascript
+#. odoo-javascript
+#: code:addons/flousflow_accounting/static/src/legacy/accounting_pdf_reports/open_items/open_items.js:0
 msgid "Due Date"
 msgstr "تاريخ الاستحقاق"
 
@@ -10243,6 +10285,9 @@ msgstr "عنوان الفاتورة"
 #. module: flousflow_accounting
 #. odoo-python
 #: code:addons/flousflow_accounting/legacy/om_account_followup/models/partner.py:0
+#. odoo-javascript
+#. odoo-javascript
+#: code:addons/flousflow_accounting/static/src/legacy/accounting_pdf_reports/open_items/open_items.js:0
 msgid "Invoice Date"
 msgstr "تاريخ الفاتورة"
 
@@ -10670,6 +10715,9 @@ msgstr "تذكير ثانٍ"
 #. odoo-javascript
 #: model_terms:ir.ui.view,arch_db:flousflow_accounting.fol__view_followup_send_form
 #: model_terms:ir.ui.view,arch_db:flousflow_accounting.fol__view_partner_inherit_followup_form
+#. odoo-javascript
+#. odoo-javascript
+#: code:addons/flousflow_accounting/static/src/legacy/accounting_pdf_reports/open_items/open_items.js:0
 msgid "Send"
 msgstr "إرسال"
 #: code:addons/flousflow_accounting/static/src/legacy/accounting_pdf_reports/customer_statement/customer_statement.xml:0
@@ -10718,6 +10766,9 @@ msgstr "إرسال تذكير الدفع"
 #: model:ir.actions.act_window,name:flousflow_accounting.fol__action_followup_send
 #: model_terms:ir.ui.view,arch_db:flousflow_accounting.fol__view_followup_send_form
 #: model_terms:ir.ui.view,arch_db:flousflow_accounting.fol__view_partner_inherit_followup_form
+#. odoo-javascript
+#. odoo-javascript
+#: code:addons/flousflow_accounting/static/src/legacy/accounting_pdf_reports/open_items/open_items.js:0
 msgid "Send Reminder"
 msgstr "إرسال تذكير"
 
@@ -11324,6 +11375,9 @@ msgstr "العناصر التي لم تتم مطابقتها بعد"
 #. odoo-javascript
 #: model:ir.model.fields,field_description:flousflow_accounting.field_om_reconcile_items_wizard__line_ids
 #: model:ir.ui.menu,name:flousflow_accounting.acc__menu_review_journal_items
+#. odoo-javascript
+#. odoo-javascript
+#: code:addons/flousflow_accounting/static/src/legacy/accounting_pdf_reports/open_items/open_items.js:0
 msgid "Journal Items"
 msgstr "عناصر اليومية"
 #: code:addons/flousflow_accounting/static/src/legacy/accounting_pdf_reports/customer_statement/customer_statement.xml:0
@@ -14233,6 +14287,9 @@ msgstr "أيام السداد"
 
 #. module: flousflow_accounting
 #. odoo-javascript
+#. odoo-javascript
+#. odoo-javascript
+#: code:addons/flousflow_accounting/static/src/legacy/accounting_pdf_reports/open_items/open_items.js:0
 msgid "Print"
 msgstr "طباعة"
 #: code:addons/flousflow_accounting/static/src/legacy/accounting_pdf_reports/customer_statement/customer_statement.xml:0
@@ -14255,12 +14312,18 @@ msgstr "القيود المستهدفة"
 
 #. module: flousflow_accounting
 #. odoo-javascript
+#. odoo-javascript
+#. odoo-javascript
+#: code:addons/flousflow_accounting/static/src/legacy/accounting_pdf_reports/open_items/open_items.js:0
 msgid "Posted Entries"
 msgstr "القيود المُرحّلة"
 #: code:addons/flousflow_accounting/static/src/legacy/accounting_pdf_reports/customer_statement/customer_statement.xml:0
 
 #. module: flousflow_accounting
 #. odoo-javascript
+#. odoo-javascript
+#. odoo-javascript
+#: code:addons/flousflow_accounting/static/src/legacy/accounting_pdf_reports/open_items/open_items.js:0
 msgid "All Entries"
 msgstr "كافة القيود"
 #: code:addons/flousflow_accounting/static/src/legacy/accounting_pdf_reports/customer_statement/customer_statement.xml:0
@@ -15609,6 +15672,9 @@ msgstr "فترة الاستحقاق"
 
 #. module: flousflow_accounting
 #: code:addons/flousflow_accounting/legacy/accounting_pdf_reports/controllers/aged_partner.py:0
+#. odoo-javascript
+#. odoo-javascript
+#: code:addons/flousflow_accounting/static/src/legacy/accounting_pdf_reports/open_items/open_items.js:0
 msgid "No data found"
 msgstr "لا توجد بيانات"
 
@@ -16236,6 +16302,9 @@ msgstr "الرصيد الافتتاحي"
 #. module: flousflow_accounting
 #. odoo-javascript
 #: code:addons/flousflow_accounting/static/src/legacy/accounting_pdf_reports/customer_statement/customer_statement.xml:0
+#. odoo-javascript
+#. odoo-javascript
+#: code:addons/flousflow_accounting/static/src/legacy/accounting_pdf_reports/open_items/open_items.js:0
 msgid "Search partners"
 msgstr "البحث عن الشركاء"
 
@@ -16254,6 +16323,9 @@ msgstr "الوسوم"
 #. module: flousflow_accounting
 #. odoo-javascript
 #: code:addons/flousflow_accounting/static/src/legacy/accounting_pdf_reports/customer_statement/customer_statement.xml:0
+#. odoo-javascript
+#. odoo-javascript
+#: code:addons/flousflow_accounting/static/src/legacy/accounting_pdf_reports/open_items/open_items.js:0
 msgid "Loading…"
 msgstr "جارٍ التحميل…"
 
@@ -16279,3 +16351,41 @@ msgstr "إجمالي القيد"
 #: model_terms:ir.ui.view,arch_db:flousflow_accounting.journal_entry_search_amount_description
 msgid "Entry Description"
 msgstr "وصف القيد"
+
+#. module: flousflow_accounting
+#. odoo-javascript
+#: code:addons/flousflow_accounting/static/src/legacy/accounting_pdf_reports/open_items/open_items.xml:0
+#. odoo-javascript
+#: code:addons/flousflow_accounting/static/src/legacy/accounting_pdf_reports/open_items/open_items.js:0
+msgid "No Reminder"
+msgstr "بدون تذكير"
+
+#. module: flousflow_accounting
+#. odoo-javascript
+#: code:addons/flousflow_accounting/static/src/legacy/accounting_pdf_reports/open_items/open_items.xml:0
+#. odoo-javascript
+#: code:addons/flousflow_accounting/static/src/legacy/accounting_pdf_reports/open_items/open_items.js:0
+msgid "Amount Currency"
+msgstr "المبلغ بالعملة"
+
+#. module: flousflow_accounting
+#. odoo-javascript
+#: code:addons/flousflow_accounting/static/src/legacy/accounting_pdf_reports/open_items/open_items.xml:0
+#. odoo-javascript
+#: code:addons/flousflow_accounting/static/src/legacy/accounting_pdf_reports/open_items/open_items.js:0
+msgid "Residual"
+msgstr "المتبقي"
+
+#. module: flousflow_accounting
+#. odoo-javascript
+#: code:addons/flousflow_accounting/static/src/legacy/accounting_pdf_reports/open_items/open_items.xml:0
+#. odoo-javascript
+#: code:addons/flousflow_accounting/static/src/legacy/accounting_pdf_reports/open_items/open_items.js:0
+msgid "Residual Currency"
+msgstr "المتبقي بالعملة"
+
+#. module: flousflow_accounting
+#. odoo-javascript
+#: code:addons/flousflow_accounting/static/src/legacy/accounting_pdf_reports/open_items/open_items.xml:0
+msgid "There are %s unposted Journal Entries prior to or included in this period."
+msgstr "يوجد %s من القيود غير المُرحّلة قبل هذه الفترة أو ضمنها."

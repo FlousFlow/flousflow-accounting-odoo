@@ -311,12 +311,15 @@ class ReportAgedPartnerBalance(models.AbstractModel):
         ]
         if partner_ids:
             draft_domain.append(('partner_id', 'child_of', selected_partners.commercial_partner_id.ids))
-        unposted_count = self.env['account.move.line'].search_count(draft_domain)
+        unposted_count = len(self.env['account.move.line']._read_group(
+            draft_domain, ['move_id'], ['__count'],
+        ))
 
         MoveLine = self.env['account.move.line'].with_context(recon_limit=date_from)
         lines = MoveLine.search(domain, order='partner_id, date, id')
         groups = {}
         totals = {'amount': 0.0, 'residual': 0.0}
+        currency_totals = {}
         for line in lines:
             residual = line.residual_at_date
             residual_currency = line.residual_currency_at_date
@@ -345,10 +348,21 @@ class ReportAgedPartnerBalance(models.AbstractModel):
                 'residual_currency': residual_currency,
                 'currency_id': currency.id,
             })
+            for bucket in (row.setdefault('_currency_totals', {}), currency_totals):
+                amounts = bucket.setdefault(currency.id, {'amount_currency': 0.0, 'residual_currency': 0.0})
+                amounts['amount_currency'] += line.amount_currency
+                amounts['residual_currency'] += residual_currency
             row['amount'] += line.balance
             row['residual'] += residual
             totals['amount'] += line.balance
             totals['residual'] += residual
+
+        for row in [*groups.values(), totals]:
+            currencies = row.pop('_currency_totals', {}) if row is not totals else currency_totals
+            if len(currencies) == 1:
+                currency_id, amounts = next(iter(currencies.items()))
+                if currency_id != self.env.company.currency_id.id:
+                    row.update(currency_id=currency_id, **amounts)
 
         return {
             'rows': list(groups.values()),

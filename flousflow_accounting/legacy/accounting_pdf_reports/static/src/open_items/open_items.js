@@ -4,7 +4,7 @@ import { registry } from "@web/core/registry";
 import { useService } from "@web/core/utils/hooks";
 import { formatMonetary } from "@web/views/fields/formatters";
 import { standardActionServiceProps } from "@web/webclient/actions/action_plugin";
-import { deserializeDate } from "@web/core/l10n/dates";
+import { deserializeDate, formatDate } from "@web/core/l10n/dates";
 import { Component, onWillStart, proxy, useProps } from "@odoo/owl";
 const { DateTime } = luxon;
 
@@ -16,9 +16,20 @@ export class OpenItemsReport extends Component {
         this.orm = useService("orm");
         this.action = useService("action");
         this.notification = useService("notification");
+        this.labels = {
+            title: _t("Open Items"), print: _t("Print"), send: _t("Send"),
+            reminder: _t("No Reminder"), invoiceDate: _t("Invoice Date"), dueDate: _t("Due Date"),
+            amount: _t("Amount"), amountCurrency: _t("Amount Currency"),
+            residual: _t("Residual"), residualCurrency: _t("Residual Currency"),
+            partner: _t("Partner"), journalItems: _t("Journal Items"), sendReminder: _t("Send Reminder"),
+            trade: _t("Trade Partners"), receivable: _t("Receivable"), payable: _t("Payable"),
+            posted: _t("Posted Entries"), all: _t("All Entries"), search: _t("Search partners"),
+            empty: _t("No data found"), loading: _t("Loading…"),
+            unit: _t("In .$"), rounded: _t("In $"), thousand: _t("In k$"), million: _t("In M$"),
+        };
         const context = this.props.action.context || {};
         this.state = proxy({
-            dateFrom: new Date().toISOString().slice(0, 10),
+            dateFrom: DateTime.local().toISODate(),
             resultSelection: context.default_result_selection || "trade",
             targetMove: "posted",
             scale: "unit",
@@ -36,6 +47,7 @@ export class OpenItemsReport extends Component {
             expandedIds: [],
             loading: true,
         });
+        this.initialLoad = true;
         onWillStart(() => this.loadReport());
     }
 
@@ -58,7 +70,11 @@ export class OpenItemsReport extends Component {
             this.state.canSendReminder = data.can_send_reminder;
             this.state.unpostedCount = data.unposted_count;
             this.state.selectedPartners = data.selected_partners;
-            this.state.expandedIds = data.rows.map((row) => row.partner_id);
+            const visibleIds = data.rows.map((row) => row.partner_id);
+            this.state.expandedIds = this.initialLoad
+                ? this.state.partnerIds.filter((id) => visibleIds.includes(id))
+                : this.state.expandedIds.filter((id) => visibleIds.includes(id));
+            this.initialLoad = false;
         } catch (error) {
             this.notification.add(error.message || _t("Open Items could not be loaded."), { type: "danger" });
         } finally {
@@ -91,6 +107,7 @@ export class OpenItemsReport extends Component {
             this.state.partnerIds = [...this.state.partnerIds, partner.id];
             this.state.partnerQuery = "";
             this.state.partnerOptions = [];
+            this.state.expandedIds = [...this.state.expandedIds, partner.id];
             await this.loadReport();
         }
     }
@@ -149,9 +166,10 @@ export class OpenItemsReport extends Component {
     }
 
     async openMove(line) {
-        const action = await this.action.loadAction("account.action_account_moves_all");
-        action.domain = [...(action.domain || []), ["id", "=", line.id]];
-        return this.action.doAction(action);
+        return this.action.doAction({
+            type: "ir.actions.act_window", res_model: "account.move",
+            res_id: line.move_id, views: [[false, "form"]], target: "current",
+        });
     }
 
     formatAmount(value, currencyId = this.state.currencyId) {
@@ -167,8 +185,17 @@ export class OpenItemsReport extends Component {
         })}${scale.suffix}`;
     }
 
+    formatForeign(record, field) {
+        return record.currency_id && record.currency_id !== this.state.currencyId
+            ? this.formatAmount(record[field], record.currency_id) : "";
+    }
+
     formatDate(value) {
-        return value ? deserializeDate(value).toLocaleString(DateTime.DATE_MED) : "";
+        return value ? formatDate(deserializeDate(value)) : "";
+    }
+
+    unpostedMessage() {
+        return _t("There are %s unposted Journal Entries prior to or included in this period.", this.state.unpostedCount);
     }
 
     async printReport() {

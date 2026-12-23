@@ -3,17 +3,24 @@
     <t t-name="flousflow_accounting.apr__OpenItemsReport" owl="1">
         <div class="o_action ff_open_items_report">
             <div class="ff_open_items_toolbar">
-                <button class="btn btn-primary" t-on-click="this.printReport">Print</button>
-                <h2>Open Items</h2>
-                <div class="dropdown">
-                    <button class="btn btn-link" type="button" aria-label="Report options"
-                            t-att-aria-expanded="this.state.settingsOpen"
-                            t-on-click="() => this.state.settingsOpen = !this.state.settingsOpen">
-                        <i class="fa fa-cog"/>
-                    </button>
-                    <div t-if="this.state.settingsOpen" class="dropdown-menu show">
-                        <button class="dropdown-item" t-on-click="this.exportXlsx">XLSX</button>
+                <div class="ff_open_items_title">
+                    <button class="btn btn-primary" t-on-click="this.printReport" t-out="this.labels.print"/>
+                    <button t-if="this.state.canSendReminder and this.state.selectedPartners.length === 1"
+                            class="btn btn-secondary"
+                            t-on-click="() => this.sendReminder({partner_id: this.state.selectedPartners[0].id})">Send</button>
+                    <div class="dropdown">
+                        <button class="btn btn-secondary" type="button" aria-label="Report options"
+                                t-att-aria-expanded="this.state.settingsOpen"
+                                t-on-click="() => this.state.settingsOpen = !this.state.settingsOpen">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                                <path d="M19.14 12.94a7.8 7.8 0 0 0 0-1.88l2.03-1.58-1.92-3.32-2.39.96a7.1 7.1 0 0 0-1.63-.94L14.87 3h-3.84l-.36 3.18c-.58.23-1.12.55-1.63.94l-2.39-.96-1.92 3.32 2.03 1.58a7.8 7.8 0 0 0 0 1.88l-2.03 1.58 1.92 3.32 2.39-.96c.51.39 1.05.71 1.63.94l.36 3.18h3.84l.36-3.18c.58-.23 1.12-.55 1.63-.94l2.39.96 1.92-3.32-2.03-1.58zM13 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7z"/>
+                            </svg>
+                        </button>
+                        <div t-if="this.state.settingsOpen" class="dropdown-menu show">
+                            <button class="dropdown-item" t-on-click="this.exportXlsx">XLSX</button>
+                        </div>
                     </div>
+                    <h2 t-out="this.labels.title"/>
                 </div>
                 <div class="ff_open_items_filters">
                     <input class="form-control" type="date" aria-label="As of date"
@@ -22,35 +29,35 @@
                     <select class="form-select" aria-label="Account"
                             t-att-value="this.state.resultSelection"
                             t-on-change="(ev) => this.onFilterChange('resultSelection', ev)">
-                        <option value="trade">Trade Partners</option>
-                        <option value="customer">Receivable</option>
-                        <option value="supplier">Payable</option>
+                        <option value="trade" t-out="this.labels.trade"/>
+                        <option value="customer" t-out="this.labels.receivable"/>
+                        <option value="supplier" t-out="this.labels.payable"/>
                     </select>
                     <select class="form-select" aria-label="Target moves"
                             t-att-value="this.state.targetMove"
                             t-on-change="(ev) => this.onFilterChange('targetMove', ev)">
-                        <option value="posted">Posted Entries</option>
-                        <option value="all">All Entries</option>
+                        <option value="posted" t-out="this.labels.posted"/>
+                        <option value="all" t-out="this.labels.all"/>
                     </select>
                     <select class="form-select ff_open_items_scale" aria-label="Currency scale"
                             t-att-value="this.state.scale"
                             t-on-change="(ev) => this.state.scale = ev.target.value">
-                        <option value="unit">In .$</option>
-                        <option value="rounded">In $</option>
-                        <option value="thousand">In k$</option>
-                        <option value="million">In M$</option>
+                        <option value="unit" t-out="this.labels.unit"/>
+                        <option value="rounded" t-out="this.labels.rounded"/>
+                        <option value="thousand" t-out="this.labels.thousand"/>
+                        <option value="million" t-out="this.labels.million"/>
                     </select>
-                </div>
-                <div class="ff_open_items_partner_filter">
-                    <input class="form-control" type="search" placeholder="Search partners"
-                           t-att-value="this.state.partnerQuery" t-on-input="this.searchPartners"/>
-                    <div t-if="this.state.partnerOptions.length" class="ff_open_items_partner_options">
-                        <button t-foreach="this.state.partnerOptions" t-as="partner" t-key="partner.id"
-                                class="dropdown-item" t-on-click="() => this.addPartner(partner)"
-                                t-out="partner.name"/>
+                    <div class="ff_open_items_partner_filter">
+                        <input class="form-control" type="search" t-att-placeholder="this.labels.search"
+                               t-att-value="this.state.partnerQuery" t-on-input="this.searchPartners"/>
+                        <div t-if="this.state.partnerOptions.length" class="ff_open_items_partner_options">
+                            <button t-foreach="this.state.partnerOptions" t-as="partner" t-key="partner.id"
+                                    class="dropdown-item" t-on-click="() => this.addPartner(partner)"
+                                    t-out="partner.name"/>
+                        </div>
                     </div>
                     <span t-foreach="this.state.selectedPartners" t-as="partner" t-key="partner.id"
-                          class="badge text-bg-secondary me-1">
+                          class="badge text-bg-secondary ff_open_items_partner_badge">
                         <t t-out="partner.name"/>
                         <button class="btn-close btn-close-white ms-1" aria-label="Remove partner"
                                 t-on-click="() => this.removePartner(partner.id)"/>
@@ -58,74 +65,84 @@
                 </div>
             </div>
             <div class="o_content ff_open_items_content">
-                <div t-if="this.state.unpostedCount" class="alert alert-info alert-dismissible">
-                    There are <strong t-out="this.state.unpostedCount"/> unposted Journal Entries prior to or included in this period.
+                <div t-if="this.state.unpostedCount" class="alert alert-info">
+                    <t t-out="this.unpostedMessage()"/>
                 </div>
                 <div t-if="this.state.loading" class="text-center p-5">
-                    <i class="fa fa-spinner fa-spin me-2"/>Loading…
+                    <i class="fa fa-spinner fa-spin me-2"/><t t-out="this.labels.loading"/>
                 </div>
-                <div t-else="" class="table-responsive">
-                    <table class="table table-hover ff_open_items_table">
+                <div t-else="" class="ff_open_items_scroll">
+                    <table class="table table-borderless ff_open_items_table">
                         <thead>
                             <tr>
-                                <th>No Reminder</th>
-                                <th>Invoice Date</th>
-                                <th>Due Date</th>
-                                <th>Journal Item</th>
-                                <th class="text-end">Amount</th>
-                                <th class="text-end">Amount Currency</th>
-                                <th class="text-end">Residual</th>
-                                <th class="text-end">Residual Currency</th>
+                                <th class="ff_open_items_label"/>
+                                <th t-out="this.labels.reminder"/>
+                                <th t-out="this.labels.invoiceDate"/>
+                                <th t-out="this.labels.dueDate"/>
+                                <th class="text-end" t-out="this.labels.amount"/>
+                                <th class="text-end" t-out="this.labels.amountCurrency"/>
+                                <th class="text-end" t-out="this.labels.residual"/>
+                                <th class="text-end" t-out="this.labels.residualCurrency"/>
                             </tr>
                         </thead>
                         <tbody>
+                            <tr class="ff_open_items_total_row">
+                                <th colspan="4" t-out="this.labels.title"/>
+                                <th class="text-end" t-out="this.formatAmount(this.state.totals.amount)"/>
+                                <th class="text-end" t-out="this.formatForeign(this.state.totals, 'amount_currency')"/>
+                                <th class="text-end" t-out="this.formatAmount(this.state.totals.residual)"/>
+                                <th class="text-end" t-out="this.formatForeign(this.state.totals, 'residual_currency')"/>
+                            </tr>
                             <tr t-if="!this.state.rows.length">
-                                <td colspan="8" class="text-center text-muted py-5">No data found</td>
+                                <td colspan="8" class="text-center text-muted py-4" t-out="this.labels.empty"/>
                             </tr>
                             <t t-foreach="this.state.rows" t-as="row" t-key="row.partner_id">
                                 <tr class="ff_open_items_partner_row">
-                                    <td colspan="4">
-                                        <button class="btn btn-link p-0 me-2" t-on-click="() => this.togglePartner(row)">
-                                            <i t-att-class="this.state.expandedIds.includes(row.partner_id) ? 'fa fa-caret-down' : 'fa fa-caret-right'"/>
-                                        </button>
-                                        <strong t-out="row.name"/>
-                                        <button class="btn btn-link btn-sm ms-2" t-on-click="() => this.openPartner(row.partner_id)">Partner</button>
-                                        <button class="btn btn-link btn-sm" t-on-click="() => this.openJournalItems(row)">Journal Items</button>
-                                        <button t-if="this.state.canSendReminder" class="btn btn-link btn-sm"
-                                                t-on-click="() => this.sendReminder(row)">Send Reminder</button>
-                                    </td>
+                                    <th colspan="4">
+                                        <div class="ff_open_items_partner_name">
+                                            <button class="btn btn-link p-0 ff_open_items_toggle"
+                                                    t-att-aria-expanded="this.state.expandedIds.includes(row.partner_id)"
+                                                    t-on-click="() => this.togglePartner(row)">
+                                                <span t-att-class="this.state.expandedIds.includes(row.partner_id) ? 'ff_open_items_caret is-expanded' : 'ff_open_items_caret'" aria-hidden="true"/>
+                                                <span t-out="row.name"/>
+                                            </button>
+                                            <span class="ff_open_items_actions">
+                                                <button class="btn btn-sm btn-outline-secondary" t-on-click="() => this.openPartner(row.partner_id)">Partner</button>
+                                                <button class="btn btn-sm btn-outline-secondary" t-on-click="() => this.openJournalItems(row)">Journal Items</button>
+                                                <button t-if="this.state.canSendReminder" class="btn btn-sm btn-outline-secondary"
+                                                        t-on-click="() => this.sendReminder(row)">Send Reminder</button>
+                                            </span>
+                                        </div>
+                                    </th>
                                     <td class="text-end" t-out="this.formatAmount(row.amount)"/>
-                                    <td class="text-end"/>
-                                    <td class="text-end fw-bold" t-out="this.formatAmount(row.residual)"/>
-                                    <td class="text-end"/>
+                                    <td class="text-end" t-out="this.formatForeign(row, 'amount_currency')"/>
+                                    <td class="text-end" t-out="this.formatAmount(row.residual)"/>
+                                    <td class="text-end" t-out="this.formatForeign(row, 'residual_currency')"/>
                                 </tr>
-                                <tr t-if="this.state.expandedIds.includes(row.partner_id)"
-                                    t-foreach="row.lines" t-as="line" t-key="line.id" class="ff_open_items_detail_row">
-                                    <td>
-                                        <input type="checkbox" t-att-checked="line.no_reminder"
-                                               t-att-disabled="!this.state.canEditReminder"
-                                               t-on-change="(ev) => this.toggleNoReminder(line, ev)"
-                                               t-att-aria-label="'No Reminder: ' + line.label"/>
-                                    </td>
-                                    <td t-out="this.formatDate(line.invoice_date)"/>
-                                    <td t-out="this.formatDate(line.due_date)"/>
-                                    <td><button class="btn btn-link p-0" t-on-click="() => this.openMove(line)" t-out="line.label"/></td>
-                                    <td class="text-end" t-out="this.formatAmount(line.amount)"/>
-                                    <td class="text-end" t-out="this.formatAmount(line.amount_currency, line.currency_id)"/>
-                                    <td class="text-end" t-out="this.formatAmount(line.residual)"/>
-                                    <td class="text-end" t-out="this.formatAmount(line.residual_currency, line.currency_id)"/>
-                                </tr>
+                                <t t-if="this.state.expandedIds.includes(row.partner_id)">
+                                    <tr t-foreach="row.lines" t-as="line" t-key="line.id" class="ff_open_items_detail_row">
+                                        <td class="ff_open_items_label">
+                                            <button class="btn btn-link p-0" t-on-click="() => this.openMove(line)" t-out="line.label"/>
+                                        </td>
+                                        <td class="ff_open_items_reminder">
+                                            <div class="form-check form-switch">
+                                                <input class="form-check-input" type="checkbox" role="switch"
+                                                   t-att-checked="line.no_reminder"
+                                                   t-att-disabled="!this.state.canEditReminder"
+                                                   t-on-change="(ev) => this.toggleNoReminder(line, ev)"
+                                                   t-att-aria-label="'No Reminder: ' + line.label"/>
+                                            </div>
+                                        </td>
+                                        <td t-out="this.formatDate(line.invoice_date)"/>
+                                        <td t-out="this.formatDate(line.due_date)"/>
+                                        <td class="text-end" t-out="this.formatAmount(line.amount)"/>
+                                        <td class="text-end" t-out="this.formatForeign(line, 'amount_currency')"/>
+                                        <td class="text-end" t-out="this.formatAmount(line.residual)"/>
+                                        <td class="text-end" t-out="this.formatForeign(line, 'residual_currency')"/>
+                                    </tr>
+                                </t>
                             </t>
                         </tbody>
-                        <tfoot>
-                            <tr class="fw-bold">
-                                <td colspan="4">Total Open Items</td>
-                                <td class="text-end" t-out="this.formatAmount(this.state.totals.amount)"/>
-                                <td class="text-end"/>
-                                <td class="text-end" t-out="this.formatAmount(this.state.totals.residual)"/>
-                                <td class="text-end"/>
-                            </tr>
-                        </tfoot>
                     </table>
                 </div>
             </div>
