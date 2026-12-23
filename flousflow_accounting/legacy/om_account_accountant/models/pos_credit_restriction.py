@@ -131,6 +131,20 @@ class PosOrder(models.Model):
         if credit_amount <= 0:
             return False
 
+        return self._check_customer_account_amount(
+            partner, pos_session, credit_amount, existing_order=existing_order
+        )
+
+    def _check_customer_account_amount(
+        self, partner, pos_session, credit_amount, existing_order=None
+    ):
+        """Check only the amount actually charged to Customer Account."""
+        company = pos_session.company_id
+        currency = pos_session.config_id.currency_id
+        if currency != company.currency_id:
+            credit_amount = currency._convert(
+                credit_amount, company.currency_id, company, fields.Date.context_today(self)
+            )
         current_pos = pos_session.config_id
         if (company.pos_credit_restriction_block
                 and partner.pos_credit_config_id
@@ -157,11 +171,41 @@ class PosOrder(models.Model):
 
         message = AccountMove._get_customer_credit_limit_message(partner, company, limit)
         if not self.env.user.has_group(
-                "flousflow_accounting.acc__group_credit_limit_override"):
+            "flousflow_accounting.group_sales_customer_credit_limit_override"
+        ):
             raise UserError(message)
         if existing_order and existing_order.ff_credit_limit_override_logged:
             return False
         return message
+
+    @api.model
+    def check_customer_account_credit(self, session_id, partner_id, amount, order_uuid=False):
+        """Advisory POS preflight. The sync path still enforces the limit under lock."""
+        if not self.env.user.has_group("point_of_sale.group_pos_user"):
+            raise UserError(_("Point of Sale access is required."))
+        session = self.env["pos.session"].browse(session_id).exists()
+        if not session:
+            raise UserError(_("The point of sale session is unavailable."))
+        session.check_access("read")
+        if session.company_id not in self.env.companies:
+            raise UserError(_("The point of sale belongs to another company."))
+        if not partner_id or amount <= 0:
+            return {"allowed": True}
+        partner = self.env["res.partner"].browse(partner_id).exists()
+        if not partner:
+            return {"allowed": False, "message": _("Select a valid customer first.")}
+        partner.check_access("read")
+        existing = self.browse()
+        if order_uuid:
+            existing = self.sudo().search([
+                ("uuid", "=", order_uuid), ("session_id", "=", session.id),
+                ("partner_id", "=", partner.id),
+            ], limit=1)
+        try:
+            self._check_customer_account_amount(partner, session, amount, existing)
+        except UserError as error:
+            return {"allowed": False, "message": str(error)}
+        return {"allowed": True}
 
     ff_credit_limit_override_logged = fields.Boolean(copy=False, default=False)
 
@@ -179,7 +223,7 @@ class PosOrder(models.Model):
         if override_message:
             pos_order = self.browse(order_id).sudo()
             pos_order.message_post(body=_(
-                "Credit limit override used by %(user)s.\n%(message)s",
+                "POS credit limit override used by %(user)s.\n%(message)s",
                 user=self.env.user.display_name,
                 message=override_message,
             ))

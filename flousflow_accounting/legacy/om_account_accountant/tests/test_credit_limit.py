@@ -67,7 +67,10 @@ class TestCreditLimitBlock(AccountTestInvoicingCommon):
             order.with_user(self.salesperson).action_confirm()
         self.assertEqual(order.state, 'draft')
 
-    def test_manager_can_override_sales_order_limit_and_override_is_logged(self):
+    def test_sales_permission_allows_override_and_logs_it(self):
+        self.env.ref('flousflow_accounting.group_sales_customer_credit_limit_override').write({
+            'user_ids': [Command.link(self.env.user.id)],
+        })
         order = self._sale_order(1200.0)
         order.action_confirm()
         self.assertEqual(order.state, 'sale')

@@ -1,6 +1,6 @@
 from collections import defaultdict
 
-from odoo import _, api, models
+from odoo import _, api, fields, models
 from odoo.exceptions import UserError
 from odoo.tools import formatLang
 
@@ -42,15 +42,20 @@ class AccountMove(models.Model):
             ('partner_id', 'child_of', partner.id),
             ('state', 'in', ('paid', 'done', 'invoiced')),
             ('session_id.state', '!=', 'closed'),
+            '|', ('account_move', '=', False), ('account_move.state', '!=', 'posted'),
         ]
         excluded_ids = exclude_pos_order_ids or []
         if excluded_ids:
             pos_domain.append(('id', 'not in', excluded_ids))
         pos_orders = self.env['pos.order'].sudo().with_company(company).search(pos_domain)
         for pos_order in pos_orders:
-            exposure += sum(
+            amount = sum(
                 payment.amount for payment in pos_order.payment_ids
                 if payment.payment_method_id.type == 'pay_later' and payment.amount > 0
+            )
+            exposure += pos_order.currency_id._convert(
+                amount, company.currency_id, company,
+                pos_order.date_order.date() if pos_order.date_order else fields.Date.context_today(self),
             )
 
         limit = self.sudo().with_company(company)._get_effective_credit_limit(partner, company)
@@ -105,6 +110,22 @@ class AccountMove(models.Model):
         # the invoices posted together add up: the customer owes them all at the end
         posted_together = defaultdict(float)
         for move in self:
+            # POS invoices can include cash, card and Customer Account tenders.
+            # Check only the latter, using the same rule as POS synchronization.
+            pos_orders = (
+                move.sudo().pos_order_ids
+                if move.state == 'draft' and move.move_type in CREDIT_LIMIT_TYPES
+                else self.env['pos.order']
+            )
+            if pos_orders:
+                for order in pos_orders:
+                    if order.partner_id and order.session_id:
+                        order._check_partner_credit_pos({
+                            'state': 'paid',
+                            'partner_id': order.partner_id.id,
+                            'payment_ids': [],
+                        }, order.session_id, existing_order=order)
+                continue
             company = move.company_id
             if move.move_type not in CREDIT_LIMIT_TYPES or move.state != 'draft' \
                     or not company.credit_limit_block or not company.account_use_credit_limit:

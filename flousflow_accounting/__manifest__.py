@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 {'name': 'FlousFlow Accounting',
-    'version': '20.0.1.0.154',
+    'version': '20.0.1.0.156',
  'category': 'Accounting',
  'summary': 'Odoo 20 accounting suite with reports, payments, assets, budgets and reconciliation.',
  'description': 'FlousFlow accounting features consolidated from the 20.0 source addons. Spreadsheet dashboards '
@@ -208,7 +208,8 @@
           'views/settings_app_icon.xml'],
  'demo': ['legacy/om_account_followup/demo/demo.xml'],
  'assets': {'web.report_assets_common': ['flousflow_accounting/static/src/scss/invoice_report.scss'],
-            'point_of_sale._assets_pos': ['flousflow_accounting/static/src/app/pos_credit_restriction/payment_screen.js'],
+            'point_of_sale._assets_pos': ['flousflow_accounting/static/src/app/pos_credit_restriction/payment_screen.js',
+                                         'flousflow_accounting/static/src/app/pos_credit_restriction/credit_preflight.js'],
             'web.assets_backend': ['flousflow_accounting/static/src/legacy/accounting_pdf_reports/general_ledger/general_ledger.js',
                                    'flousflow_accounting/static/src/legacy/accounting_pdf_reports/general_ledger/general_ledger.xml',
                                    'flousflow_accounting/static/src/legacy/accounting_pdf_reports/general_ledger/general_ledger.scss',

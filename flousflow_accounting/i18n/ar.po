@@ -16496,3 +16496,78 @@ msgstr "بالآلاف"
 #: code:addons/flousflow_accounting/static/src/legacy/accounting_pdf_reports/trial_balance/trial_balance.xml:0
 msgid "In millions"
 msgstr "بالملايين"
+
+#. module: flousflow_accounting
+#. odoo-javascript
+#: code:addons/flousflow_accounting/static/src/app/pos_credit_restriction/credit_preflight.js:0
+msgid "Customer required"
+msgstr "العميل مطلوب"
+
+#. module: flousflow_accounting
+#. odoo-javascript
+#: code:addons/flousflow_accounting/static/src/app/pos_credit_restriction/credit_preflight.js:0
+msgid "Select a customer before using Customer Account."
+msgstr "اختر العميل قبل استخدام الدفع الآجل."
+
+#. module: flousflow_accounting
+#. odoo-javascript
+#: code:addons/flousflow_accounting/static/src/app/pos_credit_restriction/credit_preflight.js:0
+msgid "Credit check unavailable"
+msgstr "تعذر التحقق من حد الائتمان"
+
+#. module: flousflow_accounting
+#. odoo-javascript
+#: code:addons/flousflow_accounting/static/src/app/pos_credit_restriction/credit_preflight.js:0
+msgid "Connect to the server to verify Customer Account credit before continuing."
+msgstr "اتصل بالخادم للتحقق من حد الائتمان قبل متابعة الدفع الآجل."
+
+#. module: flousflow_accounting
+#. odoo-javascript
+#: code:addons/flousflow_accounting/static/src/app/pos_credit_restriction/credit_preflight.js:0
+msgid "Customer credit limit"
+msgstr "حد ائتمان العميل"
+
+#. module: flousflow_accounting
+#. odoo-python
+#: code:addons/flousflow_accounting/legacy/om_account_accountant/models/pos_credit_restriction.py:0
+msgid "Point of Sale access is required."
+msgstr "يلزم الحصول على صلاحية نقطة البيع."
+
+#. module: flousflow_accounting
+#. odoo-python
+#: code:addons/flousflow_accounting/legacy/om_account_accountant/models/pos_credit_restriction.py:0
+msgid "The point of sale session is unavailable."
+msgstr "جلسة نقطة البيع غير متاحة."
+
+#. module: flousflow_accounting
+#. odoo-python
+#: code:addons/flousflow_accounting/legacy/om_account_accountant/models/pos_credit_restriction.py:0
+msgid "The point of sale belongs to another company."
+msgstr "نقطة البيع تابعة لشركة أخرى."
+
+#. module: flousflow_accounting
+#. odoo-python
+#: code:addons/flousflow_accounting/legacy/om_account_accountant/models/pos_credit_restriction.py:0
+msgid "Select a valid customer first."
+msgstr "اختر عميلًا صالحًا أولًا."
+
+#. module: flousflow_accounting
+#: model:res.groups.privilege,name:flousflow_accounting.res_groups_privilege_sales_credit_override
+msgid "Sales Credit Control"
+msgstr "التحكم في ائتمان المبيعات"
+
+#. module: flousflow_accounting
+#: model:res.groups,name:flousflow_accounting.group_sales_customer_credit_limit_override
+msgid "Allow Sales Customer Credit Limit Override"
+msgstr "السماح بتجاوز حد ائتمان العميل في المبيعات"
+
+#. module: flousflow_accounting
+#: model:res.groups,comment:flousflow_accounting.group_sales_customer_credit_limit_override
+msgid "Allow sales orders and Point of Sale customer account payments above the customer credit limit. Each override is logged on the order."
+msgstr "يسمح بتجاوز حد ائتمان العميل في أوامر البيع والدفع الآجل بنقاط البيع، ويسجل كل تجاوز على الطلب."
+
+#. module: flousflow_accounting
+#: code:addons/flousflow_accounting/legacy/om_account_accountant/models/pos_credit_restriction.py:0
+#, python-format
+msgid "POS credit limit override used by %(user)s.\n%(message)s"
+msgstr "تم تجاوز حد الائتمان في نقطة البيع بواسطة %(user)s.\n%(message)s"

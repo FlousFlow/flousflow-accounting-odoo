@@ -319,3 +319,101 @@ class TestPosCreditRestriction(AccountTestInvoicingCommon):
         self.env["pos.order"]._check_partner_credit_pos(
             update_payload, session, existing_order=order
         )
+
+    def _linked_invoice_order(self, session, method, invoice):
+        order = self.env["pos.order"].sudo().create({
+            "session_id": session.id,
+            "partner_id": self.partner_a.id,
+            "lines": [],
+            "amount_paid": 1500.0,
+            "amount_total": 1500.0,
+            "amount_tax": 0.0,
+            "amount_return": 0.0,
+            "payment_ids": [Command.create({
+                "payment_method_id": method.id,
+                "amount": 1500.0,
+            })],
+        })
+        order.write({"state": "paid", "account_move": invoice.id})
+        return order
+
+    def test_cash_pos_invoice_does_not_apply_customer_credit_limit(self):
+        invoice = self.init_invoice("out_invoice", partner=self.partner_a, amounts=[1500.0])
+        self._linked_invoice_order(self._session(self.allowed_pos), self.cash_method, invoice)
+        invoice.with_user(self.credit_cashier)._check_credit_limit()
+
+    def test_credit_pos_invoice_still_checks_limit(self):
+        invoice = self.init_invoice("out_invoice", partner=self.partner_a, amounts=[1500.0])
+        self._linked_invoice_order(self._session(self.allowed_pos), self.credit_method, invoice)
+        with self.assertRaisesRegex(UserError, "(?i)credit limit"):
+            invoice.with_user(self.credit_cashier)._check_credit_limit()
+
+    def test_preflight_checks_credit_before_creating_an_order(self):
+        cashier = new_test_user(
+            self.env, login="pos_credit_preflight_cashier",
+            groups="point_of_sale.group_pos_user", company_id=self.company.id,
+        )
+        session = self._session(self.allowed_pos)
+        orders = self.env["pos.order"].sudo().search_count([("session_id", "=", session.id)])
+        result = self.env["pos.order"].with_user(cashier).check_customer_account_credit(
+            session.id, self.partner_a.id, 1500.0, "new-unsaved-order"
+        )
+        self.assertFalse(result["allowed"])
+        self.assertIn("credit limit", result["message"].lower())
+        self.assertEqual(
+            self.env["pos.order"].sudo().search_count([("session_id", "=", session.id)]), orders
+        )
+
+    def test_preflight_uses_credit_portion_for_split_payment(self):
+        cashier = new_test_user(
+            self.env, login="pos_credit_split_cashier",
+            groups="point_of_sale.group_pos_user", company_id=self.company.id,
+        )
+        session = self._session(self.allowed_pos)
+        check = self.env["pos.order"].with_user(cashier).check_customer_account_credit
+        self.assertTrue(check(session.id, self.partner_a.id, 400.0)["allowed"])
+        self.assertFalse(check(session.id, self.partner_a.id, 1500.0)["allowed"])
+
+    def test_pos_limit_also_blocks_accounting_override_users(self):
+        cashier = new_test_user(
+            self.env, login="pos_credit_override_cashier",
+            groups=("point_of_sale.group_pos_user,"
+                    "flousflow_accounting.acc__group_credit_limit_override"),
+            company_id=self.company.id,
+        )
+        session = self._session(self.allowed_pos)
+        orders = self.env["pos.order"].with_user(cashier)
+        self.assertTrue(cashier.has_group(
+            "flousflow_accounting.acc__group_credit_limit_override"
+        ))
+        self.assertFalse(orders.check_customer_account_credit(
+            session.id, self.partner_a.id, 1500.0
+        )["allowed"])
+        order = self._order_data(session, self.credit_method)
+        order["payment_ids"][0][2]["amount"] = 1500.0
+        with self.assertRaisesRegex(UserError, "(?i)credit limit"):
+            orders._check_partner_credit_pos(order, session)
+        orders._check_partner_credit_pos(
+            self._order_data(session, self.cash_method), session
+        )
+
+    def test_dedicated_pos_override_permission(self):
+        cashier = new_test_user(
+            self.env, login="pos_credit_authorized_cashier",
+            groups=("point_of_sale.group_pos_user,"
+                    "flousflow_accounting.group_sales_customer_credit_limit_override"),
+            company_id=self.company.id,
+        )
+        session = self._session(self.allowed_pos)
+        orders = self.env["pos.order"].with_user(cashier)
+        self.assertTrue(orders.check_customer_account_credit(
+            session.id, self.partner_a.id, 1500.0
+        )["allowed"])
+        order = self._order_data(session, self.credit_method)
+        order["payment_ids"][0][2]["amount"] = 1500.0
+        self.assertIn("credit limit", orders._check_partner_credit_pos(order, session).lower())
+        other_session = self._session(self.other_pos)
+        with self.assertRaisesRegex(UserError, "not allowed"):
+            orders._check_partner_credit_pos(
+                self._order_data(other_session, self.credit_method), other_session
+            )

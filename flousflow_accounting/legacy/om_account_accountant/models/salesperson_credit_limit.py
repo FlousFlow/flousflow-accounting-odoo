@@ -142,7 +142,7 @@ class SaleOrder(models.Model):
         additions = defaultdict(float)
         overrides = []
         can_override = self.env.user.has_group(
-            'flousflow_accounting.acc__group_credit_limit_override'
+            'flousflow_accounting.group_sales_customer_credit_limit_override'
         )
         ordered = eligible.sorted(
             key=lambda order: (order.company_id.id, order.partner_id.commercial_partner_id.id, order.id)
