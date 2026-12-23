@@ -16397,3 +16397,8 @@ msgstr "يوجد %s من القيود غير المُرحّلة قبل هذه ا
 #: code:addons/flousflow_accounting/static/src/legacy/accounting_pdf_reports/open_items/open_items.js:0
 msgid "Settled"
 msgstr "المسوى"
+
+#. module: flousflow_accounting
+#: model_terms:ir.ui.view,arch_db:flousflow_accounting.journal_entry_search_amount_description
+msgid "Entry, Description or Amount"
+msgstr "القيد أو الوصف أو الإجمالي"

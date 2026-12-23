@@ -41,3 +41,8 @@
 - Consolidated customer/vendor printing into the partner ledger statement and balance confirmation wizard.
 - Added open items and ageing at the report cutoff, including partial reconciliation history, and retained follow-up report actions for reminders.
 - Verified 12 focused tests and the test database upgrade. The refreshed customer form exposes one statement print entry.
+
+## 2026-12-23 — Journal search discoverability, 20.0.1.0.152
+
+- Renamed the default journal search field to explicitly show that it accepts entry names, descriptions and amounts.
+- Verified the Arabic test UI with an amount and a description. The separate total search remains available for exact amounts.

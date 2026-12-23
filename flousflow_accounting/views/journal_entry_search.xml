@@ -5,6 +5,7 @@
         <field name="inherit_id" ref="account.view_account_move_filter"/>
         <field name="arch" type="xml">
             <xpath expr="//search/field[@name='name'][1]" position="attributes">
+                <attribute name="string">Entry, Description or Amount</attribute>
                 <attribute name="filter_domain">[('ff_accounting_global_search', 'ilike', self)]</attribute>
             </xpath>
             <xpath expr="//search/field[@name='amount_total']" position="attributes">
