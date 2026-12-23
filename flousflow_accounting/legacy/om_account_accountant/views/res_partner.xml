@@ -15,10 +15,11 @@
                     </div>
                 </button>
                 <button name="action_open_accounting_items" type="object"
-                        class="oe_stat_button" icon="fa-list-ul"
-                        groups="account.group_account_readonly,account.group_account_manager">
-                    <div class="o_field_widget o_stat_info">
+                        class="oe_stat_button" icon="format_list_bulleted"
+                        groups="account.group_account_readonly,account.group_account_invoice,account.group_account_manager">
+                    <div class="o_form_field o_stat_info">
                         <span class="o_stat_value">
+                            <field name="company_currency_id" invisible="1"/>
                             <field name="open_items_balance" widget="monetary" options="{'currency_field': 'company_currency_id'}"/>
                         </span>
                         <span class="o_stat_text">Open Items</span>
