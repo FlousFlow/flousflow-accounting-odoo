@@ -111,6 +111,61 @@ class AccountPartnerLedger(models.TransientModel):
         return data
 
     def _print_report(self, data):
+        if self.document_type == 'statement':
+            scopes = {
+                'customer': ['receivable'],
+                'supplier': ['payable'],
+                'customer_supplier': ['receivable', 'payable'],
+            }
+            date_from, date_to = self.date_from, self.date_to
+            if not date_from or not date_to:
+                account_types = {
+                    'customer': ['asset_receivable'],
+                    'supplier': ['liability_payable'],
+                    'customer_supplier': ['asset_receivable', 'liability_payable'],
+                }
+                domain = [
+                    ('company_id', 'child_of', self.company_id.id),
+                    ('account_id.account_type', 'in', account_types[self.result_selection]),
+                    ('partner_id', '!=', False),
+                    ('display_type', 'not in', ('line_section', 'line_note')),
+                ]
+                if self.target_move == 'posted':
+                    domain.append(('parent_state', '=', 'posted'))
+                else:
+                    domain.append(('parent_state', 'in', ('posted', 'draft')))
+                if self.partner_ids:
+                    domain.append(('partner_id.commercial_partner_id', 'in',
+                                   self.partner_ids.mapped('commercial_partner_id').ids))
+                if self.journal_ids:
+                    domain.append(('journal_id', 'in', self.journal_ids.ids))
+                if date_from:
+                    domain.append(('date', '>=', date_from))
+                if date_to:
+                    domain.append(('date', '<=', date_to))
+                lines = self.env['account.move.line'].with_company(self.company_id)
+                first = lines.search(domain, order='date asc', limit=1)
+                last = lines.search(domain, order='date desc', limit=1)
+                if not first or not last:
+                    raise UserError(_('There are no statement lines to print for the selected filters.'))
+                date_from = date_from or first.date
+                date_to = date_to or last.date
+            filters = {
+                'period_type': 'custom',
+                'custom_date_from': fields.Date.to_string(date_from),
+                'custom_date_to': fields.Date.to_string(date_to),
+                'account_scopes': scopes[self.result_selection],
+                'partner_ids': self.partner_ids.ids,
+                'journal_ids': self.journal_ids.ids,
+                'target_move': self.target_move,
+                'scale': self.env.context.get('ff_statement_scale', 'unit'),
+            }
+            report = self.env['report.flousflow_accounting.apr__customer_statement_data']
+            action = report.with_company(self.company_id).get_print_action(filters)
+            recipients = self.env['account.common.report'].browse(action['context']['active_ids'])
+            return self.env.ref('flousflow_accounting.ff_action_partner_ledger_statement').report_action(
+                recipients, config=False,
+            )
         if self.document_type == 'balance_confirmation':
             if len(self.partner_ids) != 1:
                 raise UserError(_('Select exactly one partner to print a balance confirmation.'))

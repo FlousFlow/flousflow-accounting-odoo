@@ -1,4 +1,5 @@
 import time
+from collections import defaultdict
 from datetime import timedelta
 from odoo import api, fields, models, _
 from odoo.exceptions import AccessError, UserError, ValidationError
@@ -13,6 +14,81 @@ LINES_BATCH = 500
 class ReportPartnerLedger(models.AbstractModel):
     _name = 'report.flousflow_accounting.apr__report_partnerledger'
     _description = 'Partner Ledger Report'
+
+    @api.model
+    def get_statement_open_items(self, partner_ids, date_to, account_scopes, journal_ids=None):
+        """Open balances at the cutoff, including matches made after that date."""
+        self.env['report.flousflow_accounting.apr__customer_statement_data']._check_report_access()
+        scope_types = {
+            'receivable': 'asset_receivable', 'payable': 'liability_payable',
+        }
+        if not isinstance(account_scopes, list) or not account_scopes or any(
+                scope not in scope_types for scope in account_scopes):
+            raise ValidationError(_('Choose a valid partner account type.'))
+        cutoff = fields.Date.to_date(date_to)
+        if not cutoff:
+            raise ValidationError(_('Choose an end date for open items.'))
+        validator = self.env['report.flousflow_accounting.apr__customer_statement_data']
+        ids = validator._validated_ids('res.partner', partner_ids, _('partner'))
+        if not ids:
+            return {}
+        partners = self.env['res.partner'].browse(ids).mapped('commercial_partner_id')
+        companies = self.env['res.company'].search([('id', 'child_of', self.env.company.id)])
+        domain = [
+            ('company_id', 'in', companies.ids),
+            ('partner_id.commercial_partner_id', 'in', partners.ids),
+            ('account_id.account_type', 'in', [scope_types[s] for s in account_scopes]),
+            ('parent_state', '=', 'posted'), ('date', '<=', cutoff),
+            ('display_type', 'not in', ('line_section', 'line_note')),
+            '|', '|', ('reconciled', '=', False),
+            ('matched_debit_ids.max_date', '>', cutoff),
+            ('matched_credit_ids.max_date', '>', cutoff),
+        ]
+        if journal_ids:
+            domain.append(('journal_id', 'in', validator._validated_ids('account.journal', journal_ids, _('journal'))))
+        lines = self.env['account.move.line'].search(domain, order='date_maturity, date, id', limit=20001)
+        if len(lines) > 20000:
+            raise ValidationError(_('Too many open items. Narrow the partner or journal selection.'))
+        groups = defaultdict(dict)
+        for line in lines:
+            # Match Odoo's residual computation, excluding partials after the cutoff.
+            debits = line.matched_credit_ids.filtered(lambda partial: partial.max_date <= cutoff)
+            credits = line.matched_debit_ids.filtered(lambda partial: partial.max_date <= cutoff)
+            company_currency = line.company_currency_id
+            currency = line.currency_id or company_currency
+            balance = company_currency.round(line.balance - sum(debits.mapped('amount')) + sum(credits.mapped('amount')))
+            foreign_balance = currency.round(
+                line.amount_currency - sum(debits.mapped('debit_amount_currency'))
+                + sum(credits.mapped('credit_amount_currency'))
+            )
+            if company_currency.is_zero(balance) and currency.is_zero(foreign_balance):
+                continue
+            amount = foreign_balance if currency != company_currency else balance
+            kind = 'payable' if line.account_id.account_type == 'liability_payable' else 'receivable'
+            if kind == 'payable':
+                amount = -amount
+            partner_id = line.partner_id.commercial_partner_id.id
+            key = (currency.id, kind)
+            group = groups[partner_id].setdefault(key, {
+                'currency_id': currency.id, 'kind': kind, 'lines': [], 'total': 0.0,
+                'overdue': 0.0, 'ageing': [0.0] * 5,
+            })
+            due = line.date_maturity or line.date
+            age = max((cutoff - due).days, 0)
+            disputed = bool(line.move_id.followup_disputed)
+            group['lines'].append({
+                'id': line.id, 'move_id': line.move_id.id, 'name': line.move_id.name,
+                'reference': line.move_id.ref or '', 'date': fields.Date.to_string(line.date),
+                'due_date': fields.Date.to_string(due), 'days_overdue': age,
+                'amount': amount, 'disputed': disputed,
+            })
+            group['total'] += amount
+            if not disputed:
+                if due <= cutoff:
+                    group['overdue'] += amount
+                bucket = 0 if age == 0 else 1 if age <= 30 else 2 if age <= 60 else 3 if age <= 90 else 4
+                group['ageing'][bucket] += amount
+        return {partner_id: list(values.values()) for partner_id, values in groups.items()}
 
     def _opening_balance_label(self):
         return 'الرصيد الافتتاحي' if (self.env.lang or '').startswith('ar') else 'Opening Balance'

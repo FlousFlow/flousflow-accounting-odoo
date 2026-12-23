@@ -35,3 +35,9 @@
 - UI follow-up: shortened and translated the remaining run-list columns (`Plan`, `Total Collected`, and `Status`) after checking the refreshed Arabic list view.
 - `.99`: expanded the Profit and Loss account groups by default so revenue, cost of revenue, and operating expense accounts appear beneath their Enterprise-style summary rows. Values still require comparison against the same company and source data.
 - `.100`: removed zero-movement Profit and Loss detail accounts (including archived legacy `OLD-*` entries) while preserving balances and comparison activity, and removed the redundant duplicate Expenses summary row.
+
+## 2026-12-23 — Unified partner statement, 20.0.1.0.151
+
+- Consolidated customer/vendor printing into the partner ledger statement and balance confirmation wizard.
+- Added open items and ageing at the report cutoff, including partial reconciliation history, and retained follow-up report actions for reminders.
+- Verified 12 focused tests and the test database upgrade. The refreshed customer form exposes one statement print entry.

@@ -48,8 +48,33 @@
   <div t-if="this.state.loading" class="text-center p-5"><i class="fa fa-spinner fa-spin me-2"/>Loading…</div><div t-else="" class="ff_pl_table_wrap">
   <table class="table table-hover ff_pl_table"><thead><tr><th>Journal</th><th>Account</th><th>Date</th><th>Due Date</th><th>Matching</th><th class="text-end">Debit</th><th class="text-end">Credit</th><th class="text-end">Amount Currency</th><th class="text-end">Balance</th></tr></thead><tbody>
    <tr t-if="!this.visiblePartners.length"><td colspan="9" class="text-center text-muted py-5">No data found</td></tr>
-   <t t-foreach="this.visiblePartners" t-as="partner" t-key="partner.id"><tr class="ff_pl_partner_row"><td colspan="5"><button class="btn btn-link p-0 me-2" t-on-click="()=>this.togglePartner(partner)"><i t-att-class="this.state.expandedIds.includes(partner.id)?'fa fa-caret-down':'fa fa-caret-right'"/></button><strong t-out="partner.name"/> <button class="btn btn-link btn-sm" t-on-click="()=>this.openPartner(partner.id)">Partner</button><button class="btn btn-link btn-sm" t-on-click="()=>this.openPartnerItems(partner.id)">Journal Items</button></td><td class="text-end" t-out="this.formatAmount(partner.debit)"/><td class="text-end" t-out="this.formatAmount(partner.credit)"/><td/><td class="text-end" t-out="this.formatAmount(partner.balance)"/></tr>
-   <tr t-if="this.state.expandedIds.includes(partner.id)" t-foreach="partner.lines" t-as="line" t-key="line.id"><t t-if="line.is_opening_balance"><td colspan="5"><strong t-out="line.label"/></td><td/><td/><td/><td class="text-end" t-out="this.formatAmount(line.balance)"/></t><t t-else=""><td><div class="d-flex align-items-center gap-1"><div class="d-flex flex-column align-items-start"><button class="btn btn-link p-0" t-att-title="line.label" t-on-click="()=>this.openMove(line.move_id)" t-out="line.label"/><small class="text-muted" t-out="line.journal"/></div><div class="dropdown ff_pl_move_actions"><button class="btn btn-link btn-sm p-0" type="button" aria-label="Journal entry actions" t-on-click.stop="()=>this.toggleMoveAction(line.id)"><i class="fa fa-ellipsis-v"/></button><div t-if="this.state.moveActionOpenFor===line.id" class="dropdown-menu show"><button class="dropdown-item" type="button" t-on-click="()=>this.openMove(line.move_id)">View Journal Entry</button></div></div></div></td><td t-out="line.account"/><td><button class="btn btn-link p-0" t-on-click="()=>this.openMove(line.move_id)" t-out="this.formatDate(line.date)"/></td><td t-out="this.formatDate(line.due_date)"/><td t-out="line.matching"/><td class="text-end" t-out="this.formatAmount(line.debit)"/><td class="text-end" t-out="this.formatAmount(line.credit)"/><td class="text-end" t-out="this.formatForeignAmount(line)"/><td class="text-end" t-out="this.formatAmount(line.balance)"/></t></tr></t>
+   <t t-foreach="this.visiblePartners" t-as="partner" t-key="partner.id"><tr class="ff_pl_partner_row"><td colspan="5"><button class="btn btn-link p-0 me-2" t-on-click="()=>this.togglePartner(partner)"><i t-att-class="this.state.expandedIds.includes(partner.id)?'fa fa-caret-down':'fa fa-caret-right'"/></button><strong t-out="partner.name"/> <button class="btn btn-link btn-sm" t-on-click="()=>this.openPartner(partner.id)">Partner</button><button class="btn btn-link btn-sm" t-on-click="()=>this.openPartnerItems(partner.id)">Journal Items</button><button class="btn btn-link btn-sm" t-on-click="()=>this.toggleOpenItems(partner)">Open Items</button></td><td class="text-end" t-out="this.formatAmount(partner.debit)"/><td class="text-end" t-out="this.formatAmount(partner.credit)"/><td/><td class="text-end" t-out="this.formatAmount(partner.balance)"/></tr>
+   <tr t-if="this.state.expandedIds.includes(partner.id)" t-foreach="partner.lines" t-as="line" t-key="line.id"><t t-if="line.is_opening_balance"><td colspan="5"><strong t-out="line.label"/></td><td/><td/><td/><td class="text-end" t-out="this.formatAmount(line.balance)"/></t><t t-else=""><td><div class="d-flex align-items-center gap-1"><div class="d-flex flex-column align-items-start"><button class="btn btn-link p-0" t-att-title="line.label" t-on-click="()=>this.openMove(line.move_id)" t-out="line.label"/><small class="text-muted" t-out="line.journal"/></div><div class="dropdown ff_pl_move_actions"><button class="btn btn-link btn-sm p-0" type="button" aria-label="Journal entry actions" t-on-click.stop="()=>this.toggleMoveAction(line.id)"><i class="fa fa-ellipsis-v"/></button><div t-if="this.state.moveActionOpenFor===line.id" class="dropdown-menu show"><button class="dropdown-item" type="button" t-on-click="()=>this.openMove(line.move_id)">View Journal Entry</button></div></div></div></td><td t-out="line.account"/><td><button class="btn btn-link p-0" t-on-click="()=>this.openMove(line.move_id)" t-out="this.formatDate(line.date)"/></td><td t-out="this.formatDate(line.due_date)"/><td t-out="line.matching"/><td class="text-end" t-out="this.formatAmount(line.debit)"/><td class="text-end" t-out="this.formatAmount(line.credit)"/><td class="text-end" t-out="this.formatForeignAmount(line)"/><td class="text-end" t-out="this.formatAmount(line.balance)"/></t></tr>
+   <tr t-if="this.state.openItemsFor === partner.id">
+    <td colspan="9" class="p-3">
+     <div t-if="!this.state.openItemsData[partner.id]" class="text-muted">Loading…</div>
+     <div t-elif="!this.state.openItemsData[partner.id].length" class="text-muted">No open items at the selected date.</div>
+     <t t-else="" t-foreach="this.state.openItemsData[partner.id]" t-as="group" t-key="group.currency_id + group.kind">
+      <h5><t t-if="group.kind === 'payable'">Payables</t><t t-else="">Receivables</t></h5>
+      <table class="table table-sm">
+       <thead><tr><th>Date</th><th>Document</th><th>Due Date</th><th class="text-end">Open Amount</th></tr></thead>
+       <tbody><tr t-foreach="group.lines" t-as="item" t-key="item.id">
+        <td t-out="this.formatDate(item.date)"/>
+        <td><button class="btn btn-link p-0" t-on-click="()=>this.openMove(item.move_id)" t-out="item.name"/><small t-if="item.disputed" class="text-muted ms-1">Disputed</small></td>
+        <td t-out="this.formatDate(item.due_date)"/>
+        <td class="text-end" t-out="this.formatOpenAmount(item.amount, group.currency_id)"/>
+       </tr><tr class="fw-bold"><td colspan="3">Total Open</td><td class="text-end" t-out="this.formatOpenAmount(group.total, group.currency_id)"/></tr></tbody>
+      </table>
+      <h6>Ageing</h6>
+      <div class="d-flex gap-3 flex-wrap">
+       <div t-foreach="group.ageing" t-as="amount" t-key="amount_index">
+        <small t-out="this.ageingLabels[amount_index]"/> <strong t-out="this.formatOpenAmount(amount, group.currency_id)"/>
+       </div>
+      </div>
+     </t>
+    </td>
+   </tr>
+  </t>
   </tbody><tfoot><tr class="fw-bold"><td colspan="5">Total</td><td class="text-end" t-out="this.formatAmount(this.totals.debit)"/><td class="text-end" t-out="this.formatAmount(this.totals.credit)"/><td/><td class="text-end" t-out="this.formatAmount(this.totals.balance)"/></tr></tfoot></table>
  </div></div>
 </div>

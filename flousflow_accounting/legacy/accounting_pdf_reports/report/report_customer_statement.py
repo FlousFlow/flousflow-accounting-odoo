@@ -19,7 +19,7 @@ REPORT_GROUPS = (
 )
 REPORT_FILTER_KEYS = (
     'period_type', 'period_anchor', 'custom_date_from', 'custom_date_to',
-    'account_scopes', 'partner_ids', 'partner_tag_ids', 'target_move',
+    'account_scopes', 'partner_ids', 'partner_tag_ids', 'target_move', 'journal_ids',
 )
 STATEMENT_ARABIC_LABELS = {
     'Company': 'الشركة',
@@ -43,7 +43,7 @@ class ReportCustomerStatement(models.AbstractModel):
     def get_interactive_data(self, period_type='month', period_anchor=None,
                              custom_date_from=None, custom_date_to=None,
                              account_scopes=None, partner_ids=None, partner_tag_ids=None,
-                             target_move='posted'):
+                             target_move='posted', journal_ids=None):
         self._check_report_access()
         if target_move not in ('posted', 'draft', 'all'):
             raise ValidationError(_('Choose a valid journal entry state.'))
@@ -88,6 +88,9 @@ class ReportCustomerStatement(models.AbstractModel):
             ('partner_id', '!=', False),
             ('display_type', 'not in', ('line_section', 'line_note')),
         ]
+        if journal_ids:
+            journal_ids = self._validated_ids('account.journal', journal_ids, _('journal'))
+            base_domain.append(('journal_id', 'in', journal_ids))
         if target_move in ('posted', 'draft'):
             base_domain.append(('parent_state', '=', target_move))
         else:
@@ -334,6 +337,7 @@ class ReportInteractiveCustomerStatement(models.AbstractModel):
             statements.append({
                 'report_data': report_data,
                 'report_title': title,
+                'is_vendor': bool(scopes and all(scope in ('payable', 'non_trade_payable') for scope in scopes)),
                 'period': (report_data['date_from'], report_data['date_to']),
                 'scale_suffix': suffix,
                 'grand_total': sum(partner['amount'] for partner in report_data['partners']) / divisor,
@@ -363,6 +367,7 @@ class ReportInteractiveCustomerStatement(models.AbstractModel):
                 statements.append({
                     'report_data': report_data,
                     'report_title': title,
+                    'is_vendor': bool(scopes and all(scope in ('payable', 'non_trade_payable') for scope in scopes)),
                     'period': (report_data['date_from'], report_data['date_to']),
                     'scale_suffix': suffix,
                     'grand_total': sum(
@@ -382,3 +387,29 @@ class ReportInteractiveCustomerStatement(models.AbstractModel):
                 'grand_total': statement_report._statement_label('Grand Total'),
             },
         }
+
+
+class ReportPartnerLedgerStatement(models.AbstractModel):
+    _name = 'report.flousflow_accounting.ff_partner_ledger_statement'
+    _inherit = 'report.flousflow_accounting.apr__report_customer_statement'
+    _description = 'Partner Ledger Statement'
+
+    @api.model
+    def _get_report_values(self, docids, data=None):
+        values = super()._get_report_values(docids, data=data)
+        recipients = self.env['account.common.report'].browse(docids or [])
+        if not recipients:
+            return values
+        filters = recipients[0].customer_statement_filters or {}
+        scopes = filters.get('account_scopes') or ['receivable', 'payable']
+        for statement in values['statements']:
+            report_data = statement['report_data']
+            groups = self.env['report.flousflow_accounting.apr__report_partnerledger'].with_company(
+                self.env['res.company'].browse(report_data['company_id'])
+            ).get_statement_open_items(
+                [partner['id'] for partner in report_data['partners']],
+                report_data['date_to'], scopes, filters.get('journal_ids'),
+            )
+            for partner in report_data['partners']:
+                partner['open_items'] = groups.get(partner['id'], [])
+        return values

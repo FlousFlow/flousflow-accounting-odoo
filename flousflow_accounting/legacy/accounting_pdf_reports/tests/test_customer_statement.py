@@ -9,6 +9,75 @@ from odoo.addons.account.tests.common import AccountTestInvoicingCommon
 @tagged('post_install', '-at_install')
 class TestInteractiveCustomerStatement(AccountTestInvoicingCommon):
 
+    def test_open_items_use_cutoff_and_keep_customer_vendor_separate(self):
+        invoice = self.init_invoice('out_invoice', partner=self.partner_a, amounts=[100.0],
+                                    taxes=[], invoice_date='2025-02-10', post=True)
+        credit = self.init_invoice('out_refund', partner=self.partner_a, amounts=[40.0],
+                                   taxes=[], invoice_date='2025-02-20', post=True)
+        bill = self.init_invoice('in_invoice', partner=self.partner_a, amounts=[25.0],
+                                 taxes=[], invoice_date='2025-02-12', post=True)
+        (invoice.line_ids | credit.line_ids).filtered(
+            lambda line: line.account_id.account_type == 'asset_receivable'
+        ).reconcile()
+        report = self.env['report.flousflow_accounting.apr__report_partnerledger']
+        partner_id = self.partner_a.commercial_partner_id.id
+        early = report.get_statement_open_items([partner_id], '2025-02-15', ['receivable', 'payable'])[partner_id]
+        late = report.get_statement_open_items([partner_id], '2025-02-28', ['receivable', 'payable'])[partner_id]
+        self.assertAlmostEqual(next(g['total'] for g in early if g['kind'] == 'receivable'), 100.0)
+        self.assertAlmostEqual(next(g['total'] for g in late if g['kind'] == 'receivable'), 60.0)
+        self.assertAlmostEqual(next(g['total'] for g in late if g['kind'] == 'payable'), 25.0)
+        self.assertTrue(bill)
+
+    def test_partner_ledger_statement_uses_customer_statement_pdf(self):
+        self.init_invoice('out_invoice', partner=self.partner_a, amounts=[80.0], taxes=[],
+                          invoice_date='2025-02-15', post=True)
+        wizard = self.env['account.report.partner.ledger'].create({
+            'document_type': 'statement',
+            'result_selection': 'customer',
+            'date_from': '2025-02-01',
+            'date_to': '2025-02-28',
+            'partner_ids': [(6, 0, self.partner_a.ids)],
+        })
+        action = wizard.check_report()
+        self.assertEqual(action['report_name'], 'flousflow_accounting.ff_partner_ledger_statement')
+        recipient = self.env['account.common.report'].browse(action['context']['active_ids'])
+        filters = recipient.customer_statement_filters
+        self.assertEqual(filters['account_scopes'], ['receivable'])
+        self.assertEqual(filters['partner_ids'], self.partner_a.ids)
+        self.assertEqual(filters['custom_date_to'], '2025-02-28')
+        html, _ = self.env['ir.actions.report']._render_qweb_html(
+            action['report_name'], recipient.ids,
+        )
+        self.assertIn(self.partner_a.commercial_partner_id.name.encode(), html)
+        self.assertIn(b'Closing Balance', html)
+        self.assertNotIn(b'/th&gt;', html)
+        self.assertNotIn(b'/strong&gt;', html)
+
+    def test_partner_ledger_confirmation_keeps_confirmation_report(self):
+        wizard = self.env['account.report.partner.ledger'].create({
+            'document_type': 'balance_confirmation',
+            'date_from': '2025-02-01',
+            'date_to': '2025-02-28',
+            'partner_ids': [(6, 0, self.partner_a.ids)],
+        })
+        action = wizard.check_report()
+        self.assertEqual(action['report_name'], 'flousflow_accounting.ff_partner_confirmation')
+
+    def test_partner_print_without_dates_uses_statement_template(self):
+        self.init_invoice('out_invoice', partner=self.partner_a, amounts=[80.0], taxes=[],
+                          invoice_date='2025-02-15', post=True)
+        wizard = self.env['account.report.partner.ledger'].create({
+            'document_type': 'statement',
+            'result_selection': 'customer',
+            'partner_ids': [(6, 0, self.partner_a.ids)],
+        })
+        action = wizard.check_report()
+        self.assertEqual(action['report_name'], 'flousflow_accounting.ff_partner_ledger_statement')
+        recipient = self.env['account.common.report'].browse(action['context']['active_ids'])
+        filters = recipient.customer_statement_filters
+        self.assertTrue(filters['custom_date_from'])
+        self.assertTrue(filters['custom_date_to'])
+
     def test_default_period_matches_the_enterprise_previous_month(self):
         today = fields.Date.context_today(self.env.company)
         expected_to = today.replace(day=1) - relativedelta(days=1)

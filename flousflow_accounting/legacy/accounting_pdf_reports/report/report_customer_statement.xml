@@ -128,4 +128,111 @@
             </div>
         </field>
     </record>
+    <record id="ff_action_partner_ledger_statement" model="ir.actions.report">
+        <field name="name">Partner Account Statement</field>
+        <field name="model">account.common.report</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">flousflow_accounting.ff_partner_ledger_statement</field>
+        <field name="group_ids" eval="[(4, ref('account.group_account_readonly')), (4, ref('account.group_account_invoice')), (4, ref('account.group_account_user')), (4, ref('account.group_account_manager'))]"/>
+    </record>
+
+    <template id="ff_partner_ledger_statement">
+        <t t-call="web.html_container">
+            <t t-foreach="statements" t-as="statement">
+                <t t-set="company" t-value="env['res.company'].browse(statement['report_data']['company_id'])"/>
+                <t t-set="currency" t-value="company.currency_id"/>
+                <t t-foreach="statement['report_data']['partners']" t-as="entry">
+                    <t t-set="partner" t-value="env['res.partner'].browse(entry['id'])"/>
+                    <t t-call="flousflow_accounting.ff_partner_ledger_statement_document" t-lang="partner.lang or env.user.lang"/>
+                </t>
+            </t>
+        </t>
+    </template>
+
+    <template id="ff_partner_ledger_statement_document">
+                    <t t-set="arabic" t-value="(partner.lang or env.user.lang or '').startswith('ar')"/>
+                    <t t-call="web.external_layout">
+                        <t t-set="address">
+                            <address t-field="partner.self" t-options='{"widget": "contact", "fields": ["address", "name"], "no_marker": True}'/>
+                            <div t-if="partner.vat">
+                                <t t-out="company.account_fiscal_country_id.vat_label or 'Tax ID'"/>: <span t-field="partner.vat"/>
+                            </div>
+                        </t>
+                        <div class="page o_om_report">
+                            <t t-call="flousflow_accounting.fol__report_style"/>
+                            <h2 t-if="statement['is_vendor']" t-out="'كشف حساب المورد' if arabic else 'Vendor Statement'"/>
+                            <h2 t-else="" t-out="'كشف حساب العميل' if arabic else 'Customer Statement'"/>
+                            <div class="fw-bold mb-2" t-out="entry['name']"/>
+                            <div id="informations" class="row mb-4">
+                                <div class="col">
+                                    <strong t-out="'الفترة' if arabic else 'Period'"/>
+                                    <div><span t-out="statement['period'][0]" t-options="{'widget': 'date'}"/> – <span t-out="statement['period'][1]" t-options="{'widget': 'date'}"/></div>
+                                </div>
+                                <div class="col" t-if="partner.ref">
+                                    <strong t-out="'الرقم المرجعي' if arabic else 'Reference'"/>
+                                    <div t-field="partner.ref"/>
+                                </div>
+                            </div>
+                            <table class="table table-sm o_main_table mt-4">
+                                <thead>
+                                    <tr>
+                                        <th t-out="'التاريخ' if arabic else 'Date'"/><th t-out="'المستند' if arabic else 'Document'"/><th t-out="'الرقم المرجعي' if arabic else 'Reference'"/>
+                                        <th t-out="'تاريخ الاستحقاق' if arabic else 'Due Date'"/><th class="text-end" t-out="'المبلغ' if arabic else 'Amount'"/>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr t-foreach="entry['lines']" t-as="line">
+                                        <td class="o_om_date"><span t-if="line['date']" t-out="line['date']" t-options="{'widget': 'date'}"/></td>
+                                        <td t-out="line['label']"/>
+                                        <td t-out="line['reference'] or ''"/>
+                                        <td class="o_om_date"><span t-if="line['date_maturity']" t-out="line['date_maturity']" t-options="{'widget': 'date'}"/></td>
+                                        <td class="text-end"><span t-out="line['amount']" t-options="{'widget': 'monetary', 'display_currency': currency}"/></td>
+                                    </tr>
+                                </tbody>
+                                <tbody>
+                                    <tr class="o_om_total">
+                                        <td colspan="4" t-out="'الرصيد الختامي' if arabic else 'Closing Balance'"/>
+                                        <td class="text-end"><span t-out="entry['amount']" t-options="{'widget': 'monetary', 'display_currency': currency}"/></td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                            <t t-foreach="entry['open_items']" t-as="group">
+                                <h3 class="mt-4" t-out="'البنود المفتوحة' if arabic else 'Open Items'"/>
+                                <p>
+                                    <span t-out="('حسابات الموردين' if arabic else 'Payables') if group['kind'] == 'payable' else ('حسابات العملاء' if arabic else 'Receivables')"/>
+                                    · <span t-out="env['res.currency'].browse(group['currency_id']).name"/>
+                                </p>
+                                <table class="table table-sm o_main_table">
+                                    <thead><tr>
+                                        <th t-out="'التاريخ' if arabic else 'Date'"/>
+                                        <th t-out="'المستند' if arabic else 'Document'"/>
+                                        <th t-out="'تاريخ الاستحقاق' if arabic else 'Due Date'"/>
+                                        <th class="text-end" t-out="'المتبقي' if arabic else 'Open Amount'"/>
+                                    </tr></thead>
+                                    <tbody>
+                                        <tr t-foreach="group['lines']" t-as="item">
+                                            <td t-out="item['date']" t-options="{'widget': 'date'}"/>
+                                            <td><span t-out="item['name']"/><span t-if="item['disputed']" class="text-muted ms-1" t-out="'متنازع عليه' if arabic else 'Disputed'"/></td>
+                                            <td t-out="item['due_date']" t-options="{'widget': 'date'}"/>
+                                            <td class="text-end"><span t-out="item['amount']" t-options="{'widget': 'monetary', 'display_currency': env['res.currency'].browse(group['currency_id'])}"/></td>
+                                        </tr>
+                                        <tr class="o_om_total">
+                                            <td colspan="3" t-out="'إجمالي المتبقي' if arabic else 'Total Open'"/>
+                                            <td class="text-end"><span t-out="group['total']" t-options="{'widget': 'monetary', 'display_currency': env['res.currency'].browse(group['currency_id'])}"/></td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                                <h4 t-out="'أعمار الديون' if arabic else 'Ageing'"/>
+                                <table class="table table-sm text-center">
+                                    <thead><tr>
+                                        <th t-foreach="(['غير مستحق', '1-30 يوم', '31-60 يوم', '61-90 يوم', 'أكثر من 90 يوم'] if arabic else ['Not Due', '1-30 Days', '31-60 Days', '61-90 Days', 'Over 90 Days'])" t-as="label" t-out="label"/>
+                                    </tr></thead>
+                                    <tbody><tr>
+                                        <td t-foreach="group['ageing']" t-as="amount"><span t-out="amount" t-options="{'widget': 'monetary', 'display_currency': env['res.currency'].browse(group['currency_id'])}"/></td>
+                                    </tr></tbody>
+                                </table>
+                            </t>
+                        </div>
+                    </t>
+    </template>
 </odoo>
