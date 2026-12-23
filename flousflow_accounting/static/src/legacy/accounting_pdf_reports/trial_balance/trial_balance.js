@@ -28,22 +28,31 @@ export class TrialBalance extends Component {
             editingCustomPeriod: false,
             scale: "unit", journals: [], journalIds: false, menu: "", loading: true,
             lines: [], periods: [], draftCount: 0, dismissedDraftWarning: false,
-            companyId: false, companyName: "", currencyId: false,
+            companyId: false, companyName: "", currencyId: false, rtl: false, accountMenu: null,
             openingFiscalStart: "", closingFiscalStart: "",
         });
+        this.closeAccountMenu = () => { this.state.accountMenu = null; };
         this.onOutsideClick = (event) => {
             if (!event.target.closest(".ff_tb_dropdown")) this.state.menu = "";
+            if (!event.target.closest(".ff_tb_account_menu, .ff_tb_account_toggle")) this.state.accountMenu = null;
         };
         this.onKeyDown = (event) => {
-            if (event.key === "Escape") this.state.menu = "";
+            if (event.key === "Escape") {
+                this.state.menu = "";
+                this.state.accountMenu = null;
+            }
         };
         onMounted(() => {
             window.addEventListener("click", this.onOutsideClick);
             window.addEventListener("keydown", this.onKeyDown);
+            window.addEventListener("scroll", this.closeAccountMenu, true);
+            window.addEventListener("resize", this.closeAccountMenu);
         });
         onWillUnmount(() => {
             window.removeEventListener("click", this.onOutsideClick);
             window.removeEventListener("keydown", this.onKeyDown);
+            window.removeEventListener("scroll", this.closeAccountMenu, true);
+            window.removeEventListener("resize", this.closeAccountMenu);
         });
         onWillStart(() => this.loadReport());
     }
@@ -114,7 +123,7 @@ export class TrialBalance extends Component {
             Object.assign(this.state, {
                 lines: data.lines, periods: data.periods, dateFrom: data.date_from, dateTo: data.date_to,
                 journals: data.journals, draftCount: data.draft_count, companyId: data.company_id,
-                currencyId: data.currency_id, companyName: data.company_name, dismissedDraftWarning: false,
+                currencyId: data.currency_id, rtl: data.rtl, companyName: data.company_name, dismissedDraftWarning: false,
                 openingFiscalStart: data.opening_fiscal_start, closingFiscalStart: data.closing_fiscal_start,
             });
             if (this.state.journalIds === false) this.state.journalIds = data.journal_ids;
@@ -225,6 +234,41 @@ export class TrialBalance extends Component {
         return formatFloat((value || 0) / DIVISORS[this.state.scale], {
             digits: [16, this.state.scale === "rounded" ? 0 : 2],
         });
+    }
+
+    toggleAccountMenu(event, id) {
+        if (this.state.accountMenu?.id === id) {
+            this.state.accountMenu = null;
+            return;
+        }
+        const rect = event.currentTarget.getBoundingClientRect();
+        const width = 200;
+        const height = 80;
+        const x = Math.max(8, Math.min(rect.left, window.innerWidth - width - 8));
+        const y = rect.bottom + height + 8 <= window.innerHeight ? rect.bottom : Math.max(8, rect.top - height);
+        this.state.menu = "";
+        this.state.accountMenu = { id, x, y };
+    }
+
+    get accountMenuStyle() {
+        const menu = this.state.accountMenu;
+        return menu ? `left:${menu.x}px; top:${menu.y}px;` : "";
+    }
+
+    async openAccountItems() {
+        const id = this.state.accountMenu?.id;
+        this.state.accountMenu = null;
+        if (id) return this.openLineDetails(id, this.state.dateFrom, this.state.dateTo);
+    }
+
+    async openGeneralLedger() {
+        const id = this.state.accountMenu?.id;
+        this.state.accountMenu = null;
+        if (!id) return;
+        const action = await this.action.loadAction("flousflow_accounting.apr__action_interactive_general_ledger");
+        action.context = { ...action.context, tb_account_ids: [id], tb_date_from: this.state.dateFrom,
+            tb_date_to: this.state.dateTo, tb_target_move: this.state.targetMove, tb_cash_basis: this.state.cashBasis };
+        return this.action.doAction(action);
     }
 
     async openLineDetails(accountId, dateFrom, dateTo) {

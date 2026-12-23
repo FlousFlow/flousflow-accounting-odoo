@@ -774,9 +774,11 @@ msgid "Form content is missing, this report cannot be printed."
 msgstr ""
 
 #. module: flousflow_accounting
+#. odoo-javascript
 #: model:ir.actions.act_window,name:flousflow_accounting.apr__action_account_general_ledger_menu
 #: model:ir.actions.report,name:flousflow_accounting.apr__action_report_general_ledger
 #: model:ir.ui.menu,name:flousflow_accounting.apr__menu_general_ledger
+#: code:addons/flousflow_accounting/static/src/legacy/accounting_pdf_reports/trial_balance/trial_balance.xml:0
 msgid "General Ledger"
 msgstr "دفتر الأستاذ العام"
 

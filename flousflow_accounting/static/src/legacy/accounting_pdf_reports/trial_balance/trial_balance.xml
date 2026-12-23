@@ -100,10 +100,20 @@
                 </div>
                 <div t-if="this.state.loading" class="text-center p-5"><i class="fa fa-spinner fa-spin me-2"/>Loading…</div>
                 <div t-else="" class="ff_tb_table_wrap">
-                    <table class="table table-borderless ff_tb_table">
+                    <table class="table table-borderless ff_tb_table" t-att-dir="this.state.rtl ? 'rtl' : 'ltr'"
+                           t-att-class="{'ff_tb_comparison': this.state.periods.length > 1}">
+                        <colgroup>
+                            <col class="ff_tb_account_col"/>
+                            <col class="ff_tb_balance_col"/>
+                            <t t-foreach="this.state.periods" t-as="period" t-key="period_index">
+                                <col class="ff_tb_period_col"/>
+                                <col class="ff_tb_period_col"/>
+                            </t>
+                            <col class="ff_tb_balance_col"/>
+                        </colgroup>
                         <thead>
                             <tr>
-                                <th rowspan="2">Account</th><th class="text-center">Opening Balance</th>
+                                <th rowspan="2" class="ff_tb_account_heading"><span class="visually-hidden">Account</span></th><th class="text-center">Opening Balance</th>
                                 <th t-foreach="this.state.periods" t-as="period" t-key="period_index" colspan="2"
                                     class="text-center" t-out="period.label"/>
                                 <th class="text-center">Ending Balance</th>
@@ -111,24 +121,29 @@
                             <tr>
                                 <th class="text-end">Balance</th>
                                 <t t-foreach="this.state.periods" t-as="period" t-key="period_index">
-                                    <th class="text-end">Debit</th><th class="text-end">Credit</th>
+                                    <th class="text-end ff_tb_tinted">Debit</th><th class="text-end">Credit</th>
                                 </t>
-                                <th class="text-end">Balance</th>
+                                <th class="text-end ff_tb_tinted">Balance</th>
                             </tr>
                         </thead>
                         <tbody>
                             <tr t-if="!this.visibleLines.length"><td t-att-colspan="3 + this.state.periods.length * 2"
                                 class="text-center text-muted py-4">No data found</td></tr>
                             <tr t-foreach="this.visibleLines" t-as="line" t-key="line.account_id">
-                                <td><button class="btn btn-link p-0" t-on-click="() => this.openAccountBalance(line.account_id)">
-                                    <t t-out="line.code"/> <t t-out="line.name"/>
-                                </button></td>
+                                <td class="ff_tb_account_name">
+                                    <span><t t-out="line.code"/> <t t-out="line.name"/></span>
+                                    <button class="ff_tb_account_toggle" type="button" aria-label="Account actions"
+                                            t-att-aria-expanded="this.state.accountMenu?.id === line.account_id"
+                                            t-on-click.stop="(ev) => this.toggleAccountMenu(ev, line.account_id)">
+                                        <i class="fa fa-ellipsis-v" aria-hidden="true"/>
+                                    </button>
+                                </td>
                                 <td t-att-class="this.amountClass(line.report_opening_balance)">
                                     <button class="btn btn-link p-0" t-on-click="() => this.openOpeningBalance(line.account_id)"
                                             t-out="this.formatAmount(line.report_opening_balance)"/>
                                 </td>
                                 <t t-foreach="line.period_values" t-as="value" t-key="value_index">
-                                    <td t-att-class="this.amountClass(value.debit)">
+                                    <td t-att-class="this.amountClass(value.debit) + ' ff_tb_tinted'">
                                         <button class="btn btn-link p-0" t-on-click="() => this.openLineDetails(line.account_id, this.state.periods[value_index].date_from, this.state.periods[value_index].date_to)"
                                                 t-out="this.formatAmount(value.debit)"/>
                                     </td>
@@ -137,19 +152,24 @@
                                                 t-out="this.formatAmount(value.credit)"/>
                                     </td>
                                 </t>
-                                <td t-att-class="this.amountClass(line.balance) + ' fw-bold'" t-out="this.formatAmount(line.balance)"/>
+                                <td t-att-class="this.amountClass(line.balance) + ' ff_tb_tinted'" t-out="this.formatAmount(line.balance)"/>
                             </tr>
                             <tr t-if="this.visibleLines.length" class="ff_tb_total fw-bold">
                                 <td>Total</td><td t-att-class="this.amountClass(this.visibleTotals.opening)" t-out="this.formatAmount(this.visibleTotals.opening)"/>
                                 <t t-foreach="this.visibleTotals.periods" t-as="total" t-key="total_index">
-                                    <td t-att-class="this.amountClass(total.debit)" t-out="this.formatAmount(total.debit)"/>
+                                    <td t-att-class="this.amountClass(total.debit) + ' ff_tb_tinted'" t-out="this.formatAmount(total.debit)"/>
                                     <td t-att-class="this.amountClass(total.credit)" t-out="this.formatAmount(total.credit)"/>
                                 </t>
-                                <td t-att-class="this.amountClass(this.visibleTotals.closing)" t-out="this.formatAmount(this.visibleTotals.closing)"/>
+                                <td t-att-class="this.amountClass(this.visibleTotals.closing) + ' ff_tb_tinted'" t-out="this.formatAmount(this.visibleTotals.closing)"/>
                             </tr>
                         </tbody>
                     </table>
                 </div>
+            </div>
+            <div t-if="this.state.accountMenu" class="dropdown-menu show ff_tb_account_menu"
+                 t-att-style="this.accountMenuStyle" t-on-click.stop="() => {}">
+                <button class="dropdown-item" t-on-click="this.openGeneralLedger">General Ledger</button>
+                <button class="dropdown-item" t-on-click="this.openAccountItems">Journal Items</button>
             </div>
         </div>
     </t>

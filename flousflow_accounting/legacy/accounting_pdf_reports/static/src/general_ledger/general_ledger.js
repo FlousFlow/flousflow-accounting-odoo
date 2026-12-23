@@ -19,17 +19,19 @@ export class GeneralLedger extends Component {
         this.action = useService("action");
         this.notification = useService("notification");
         const today = DateTime.now();
+        const context = this.props.action?.context || {};
+        this.trialBalanceAccountIds = context.tb_account_ids || [];
         this.state = proxy({
-            periodType: "month",
-            periodAnchor: today.toISODate(),
+            periodType: context.tb_date_from ? "custom" : "month",
+            periodAnchor: context.tb_date_from || today.toISODate(),
             periodPickerOpen: false,
             dateFrom: "",
             dateTo: "",
-            customDateFrom: "",
-            customDateTo: "",
+            customDateFrom: context.tb_date_from || "",
+            customDateTo: context.tb_date_to || "",
             customDateError: "",
-            targetMove: "posted",
-            cashBasis: false,
+            targetMove: context.tb_target_move || "posted",
+            cashBasis: !!context.tb_cash_basis,
             scale: "unit",
             search: "",
             loading: true,
@@ -93,7 +95,7 @@ export class GeneralLedger extends Component {
             const data = await this.orm.call(
                 "report.flousflow_accounting.apr__report_general_ledger",
                 "get_interactive_data",
-                [false, false, this.state.targetMove, this.state.cashBasis, accountIds || [],
+                [false, false, this.state.targetMove, this.state.cashBasis, accountIds || this.trialBalanceAccountIds,
                     this.state.periodType, this.state.periodAnchor,
                     this.state.customDateFrom, this.state.customDateTo]
             );
