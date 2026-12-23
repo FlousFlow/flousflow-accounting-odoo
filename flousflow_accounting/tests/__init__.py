@@ -26,3 +26,5 @@ for addon in pkgutil.iter_modules(legacy.__path__):
 
 from . import test_menu_localization
 from . import test_accounting_global_search
+
+from . import test_book_transfer_navigation

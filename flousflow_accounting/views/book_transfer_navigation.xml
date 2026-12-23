@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_book_transfer_list" model="ir.ui.view">
+        <field name="name">account.payment.internal.transfer.list</field>
+        <field name="model">account.payment</field>
+        <field name="arch" type="xml">
+            <list string="التحويلات الدفترية" create="true" delete="false">
+                <field name="date"/>
+                <field name="name"/>
+                <field name="journal_id" string="دفتر اليومية المصدر"/>
+                <field name="destination_journal_id"/>
+                <field name="payment_type" optional="hide"/>
+                <field name="amount"/>
+                <field name="currency_id" column_invisible="True"/>
+                <field name="state" widget="badge"/>
+                <field name="company_id" groups="base.group_multi_company" optional="hide"/>
+            </list>
+        </field>
+    </record>
+    <record id="view_book_transfer_search" model="ir.ui.view">
+        <field name="name">account.payment.internal.transfer.search</field>
+        <field name="model">account.payment</field>
+        <field name="arch" type="xml">
+            <search string="التحويلات الدفترية">
+                <field name="name"/>
+                <field name="journal_id"/>
+                <field name="destination_journal_id"/>
+                <field name="date"/>
+                <filter name="by_source" string="دفتر اليومية المصدر" context="{'group_by': 'journal_id'}"/>
+                <filter name="by_destination" string="دفتر اليومية المستهدف" context="{'group_by': 'destination_journal_id'}"/>
+                <filter name="by_month" string="الشهر" context="{'group_by': 'date:month'}"/>
+            </search>
+        </field>
+    </record>
+    <record id="action_book_transfers" model="ir.actions.act_window">
+        <field name="name">التحويلات الدفترية</field>
+        <field name="res_model">account.payment</field>
+        <field name="view_mode">list,form</field>
+        <field name="view_id" ref="view_book_transfer_list"/>
+        <field name="search_view_id" ref="view_book_transfer_search"/>
+        <!-- Show the outgoing side once, plus unpaired incoming transfers. -->
+        <field name="domain">[('is_internal_transfer', '=', True), '|', ('payment_type', '=', 'outbound'), '&amp;', ('payment_type', '=', 'inbound'), ('paired_internal_transfer_payment_id', '=', False)]</field>
+        <field name="context">{'default_payment_type': 'outbound', 'default_is_internal_transfer': True, 'default_internal_transfer_action': True}</field>
+    </record>
+    <record id="fat__menu_action_account_payments_transfer" model="ir.ui.menu">
+        <field name="name">التحويلات الدفترية</field>
+        <field name="parent_id" ref="account.account_transactions_menu"/>
+        <field name="action" ref="action_book_transfers"/>
+        <field name="sequence">25</field>
+    </record>
+    <record id="account.action_account_payments" model="ir.actions.act_window">
+        <field name="domain">[('partner_type', '=', 'customer'), ('is_internal_transfer', '=', False), ('paired_internal_transfer_payment_id', '=', False)]</field>
+    </record>
+    <record id="account.action_account_payments_payable" model="ir.actions.act_window">
+        <field name="domain">[('partner_type', '=', 'supplier'), ('is_internal_transfer', '=', False), ('paired_internal_transfer_payment_id', '=', False)]</field>
+    </record>
+</odoo>

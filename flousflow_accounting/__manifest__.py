@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 {'name': 'FlousFlow Accounting',
-    'version': '20.0.1.0.151',
+    'version': '20.0.1.0.152',
  'category': 'Accounting',
  'summary': 'Odoo 20 accounting suite with reports, payments, assets, budgets and reconciliation.',
  'description': 'FlousFlow accounting features consolidated from the 20.0 source addons. Spreadsheet dashboards '
@@ -76,6 +76,7 @@
           'legacy/accounting_pdf_reports/report/report_cash_flow.xml',
           'legacy/accounting_pdf_reports/report/report_customer_statement.xml',
           'legacy/ff_account_transfer/views/account_payment_views.xml',
+          'views/book_transfer_navigation.xml',
           'legacy/flousflow_branch_analytic/views/pos_config_views.xml',
           'legacy/flousflow_branch_analytic/views/account_move_views.xml',
           'legacy/flousflow_branch_analytic/views/sale_order_views.xml',
