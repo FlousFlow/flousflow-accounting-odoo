@@ -4,12 +4,35 @@
         <field name="model">account.move</field>
         <field name="inherit_id" ref="account.view_account_move_filter"/>
         <field name="arch" type="xml">
+            <xpath expr="//search/field[@name='name'][1]" position="attributes">
+                <attribute name="filter_domain">[('ff_accounting_global_search', 'ilike', self)]</attribute>
+            </xpath>
             <xpath expr="//search/field[@name='amount_total']" position="attributes">
                 <attribute name="string">Entry Total</attribute>
             </xpath>
             <xpath expr="//search/field[@name='ref']" position="after">
                 <field name="ref" string="Entry Description"
                        filter_domain="['|', '|', ('ref', 'ilike', self), ('line_ids.name', 'ilike', self), ('narration', 'ilike', self)]"/>
+            </xpath>
+        </field>
+    </record>
+    <record id="invoice_global_search" model="ir.ui.view">
+        <field name="name">account.invoice.global.search</field>
+        <field name="model">account.move</field>
+        <field name="inherit_id" ref="account.view_account_invoice_filter"/>
+        <field name="arch" type="xml">
+            <xpath expr="//search/field[@name='name'][1]" position="attributes">
+                <attribute name="filter_domain">[('ff_accounting_global_search', 'ilike', self)]</attribute>
+            </xpath>
+        </field>
+    </record>
+    <record id="journal_item_global_search" model="ir.ui.view">
+        <field name="name">account.move.line.global.search</field>
+        <field name="model">account.move.line</field>
+        <field name="inherit_id" ref="account.view_account_move_line_filter"/>
+        <field name="arch" type="xml">
+            <xpath expr="//search/field[@name='name'][1]" position="attributes">
+                <attribute name="filter_domain">[('ff_accounting_global_search', 'ilike', self)]</attribute>
             </xpath>
         </field>
     </record>

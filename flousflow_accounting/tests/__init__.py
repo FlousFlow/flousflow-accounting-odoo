@@ -25,3 +25,4 @@ for addon in pkgutil.iter_modules(legacy.__path__):
             globals()[alias] = imported_module
 
 from . import test_menu_localization
+from . import test_accounting_global_search

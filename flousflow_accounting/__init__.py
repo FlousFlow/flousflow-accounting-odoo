@@ -1,3 +1,4 @@
+from . import models
 from . import legacy
 from . import hooks
 from .hooks import pre_init_hook
