@@ -8946,6 +8946,8 @@ msgstr ""
 
 #. module: flousflow_accounting
 #: model_terms:ir.ui.view,arch_db:flousflow_accounting.chk__check_pages
+#: code:addons/flousflow_accounting/static/src/legacy/accounting_pdf_reports/open_items/open_items.js:0
+#. odoo-javascript
 msgid "Original Amount"
 msgstr "المبلغ الأصلي"
 
@@ -16389,3 +16391,9 @@ msgstr "المتبقي بالعملة"
 #: code:addons/flousflow_accounting/static/src/legacy/accounting_pdf_reports/open_items/open_items.xml:0
 msgid "There are %s unposted Journal Entries prior to or included in this period."
 msgstr "يوجد %s من القيود غير المُرحّلة قبل هذه الفترة أو ضمنها."
+
+#. module: flousflow_accounting
+#. odoo-javascript
+#: code:addons/flousflow_accounting/static/src/legacy/accounting_pdf_reports/open_items/open_items.js:0
+msgid "Settled"
+msgstr "المسوى"

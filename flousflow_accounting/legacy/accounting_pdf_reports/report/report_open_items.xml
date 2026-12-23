@@ -29,6 +29,7 @@
                                     <th>Due Date</th>
                                     <th>Journal Item</th>
                                     <th class="text-end">Amount</th>
+                                    <th class="text-end">Settled</th>
                                     <th class="text-end">Residual</th>
                                 </tr>
                             </thead>
@@ -40,6 +41,8 @@
                                     <td t-out="line['label']"/>
                                     <td class="text-end" t-out="line['amount']"
                                         t-options="{'widget': 'monetary', 'display_currency': company_currency}"/>
+                                    <td class="text-end" t-out="line['settled']"
+                                        t-options="{'widget': 'monetary', 'display_currency': company_currency}"/>
                                     <td class="text-end" t-out="line['residual']"
                                         t-options="{'widget': 'monetary', 'display_currency': company_currency}"/>
                                 </tr>
@@ -48,6 +51,8 @@
                                 <tr>
                                     <th colspan="4">Partner Total</th>
                                     <th class="text-end" t-out="row['amount']"
+                                        t-options="{'widget': 'monetary', 'display_currency': company_currency}"/>
+                                    <th class="text-end" t-out="row['settled']"
                                         t-options="{'widget': 'monetary', 'display_currency': company_currency}"/>
                                     <th class="text-end" t-out="row['residual']"
                                         t-options="{'widget': 'monetary', 'display_currency': company_currency}"/>
@@ -60,6 +65,8 @@
                             <tr>
                                 <th>Total Open Items</th>
                                 <th class="text-end" t-out="report_data.get('totals', {}).get('amount', 0)"
+                                    t-options="{'widget': 'monetary', 'display_currency': company_currency}"/>
+                                <th class="text-end" t-out="report_data.get('totals', {}).get('settled', 0)"
                                     t-options="{'widget': 'monetary', 'display_currency': company_currency}"/>
                                 <th class="text-end" t-out="report_data.get('totals', {}).get('residual', 0)"
                                     t-options="{'widget': 'monetary', 'display_currency': company_currency}"/>

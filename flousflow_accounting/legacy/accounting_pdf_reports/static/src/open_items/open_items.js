@@ -19,7 +19,7 @@ export class OpenItemsReport extends Component {
         this.labels = {
             title: _t("Open Items"), print: _t("Print"), send: _t("Send"),
             reminder: _t("No Reminder"), invoiceDate: _t("Invoice Date"), dueDate: _t("Due Date"),
-            amount: _t("Amount"), amountCurrency: _t("Amount Currency"),
+            amount: _t("Original Amount"), settled: _t("Settled"), amountCurrency: _t("Amount Currency"),
             residual: _t("Residual"), residualCurrency: _t("Residual Currency"),
             partner: _t("Partner"), journalItems: _t("Journal Items"), sendReminder: _t("Send Reminder"),
             trade: _t("Trade Partners"), receivable: _t("Receivable"), payable: _t("Payable"),
@@ -134,7 +134,7 @@ export class OpenItemsReport extends Component {
     async openJournalItems(row) {
         const action = await this.orm.call(
             "report.flousflow_accounting.apr__report_agedpartnerbalance",
-            "get_open_items_journal_action", [row.lines.map((line) => line.id)]
+            "get_open_items_journal_action", [row.lines.flatMap((line) => line.line_ids)]
         );
         return this.action.doAction(action);
     }
@@ -156,7 +156,7 @@ export class OpenItemsReport extends Component {
         try {
             await this.orm.call(
                 "report.flousflow_accounting.apr__report_agedpartnerbalance",
-                "set_open_items_no_reminder", [[line.id], value]
+                "set_open_items_no_reminder", [line.line_ids, value]
             );
             line.no_reminder = value;
         } catch (error) {

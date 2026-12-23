@@ -318,8 +318,26 @@ class ReportAgedPartnerBalance(models.AbstractModel):
         MoveLine = self.env['account.move.line'].with_context(recon_limit=date_from)
         lines = MoveLine.search(domain, order='partner_id, date, id')
         groups = {}
-        totals = {'amount': 0.0, 'residual': 0.0}
+        totals = {'amount': 0.0, 'residual': 0.0, 'settled': 0.0}
         currency_totals = {}
+        invoice_types = ('out_invoice', 'in_invoice', 'out_refund', 'in_refund',
+                         'out_receipt', 'in_receipt')
+        invoice_moves = lines.move_id.filtered(lambda move: move.move_type in invoice_types)
+        # Include settled installments when calculating an open invoice's original total.
+        invoice_lines = MoveLine.search([
+            ('move_id', 'in', invoice_moves.ids),
+            ('account_id.account_type', 'in', account_types),
+            ('date', '<=', date_from),
+            ('partner_id', '!=', False),
+            ('company_id', 'child_of', self.env.company.id),
+        ]) if invoice_moves else MoveLine.browse()
+        invoice_amounts = {}
+        for line in invoice_lines:
+            key = (line.move_id.id, line.partner_id.commercial_partner_id.id)
+            amounts = invoice_amounts.setdefault(key, {'amount': 0.0, 'amount_currency': 0.0})
+            amounts['amount'] += line.balance
+            amounts['amount_currency'] += line.amount_currency
+
         for line in lines:
             residual = line.residual_at_date
             residual_currency = line.residual_currency_at_date
@@ -328,34 +346,48 @@ class ReportAgedPartnerBalance(models.AbstractModel):
                 continue
             partner = line.partner_id.commercial_partner_id
             row = groups.setdefault(partner.id, {
-                'partner_id': partner.id,
-                'name': partner.display_name,
-                'lines': [],
-                'amount': 0.0,
-                'residual': 0.0,
+                'partner_id': partner.id, 'name': partner.display_name, 'lines': [],
+                'amount': 0.0, 'residual': 0.0, 'settled': 0.0,
+                '_documents': {},
             })
             move = line.move_id
-            row['lines'].append({
-                'id': line.id,
-                'move_id': move.id,
-                'label': move.name or move.ref or line.name or '',
-                'no_reminder': line.no_followup,
-                'invoice_date': fields.Date.to_string(move.invoice_date or line.date),
-                'due_date': fields.Date.to_string(line.date_maturity) if line.date_maturity else '',
-                'amount': line.balance,
-                'amount_currency': line.amount_currency,
-                'residual': residual,
-                'residual_currency': residual_currency,
-                'currency_id': currency.id,
-            })
-            for bucket in (row.setdefault('_currency_totals', {}), currency_totals):
-                amounts = bucket.setdefault(currency.id, {'amount_currency': 0.0, 'residual_currency': 0.0})
-                amounts['amount_currency'] += line.amount_currency
-                amounts['residual_currency'] += residual_currency
-            row['amount'] += line.balance
-            row['residual'] += residual
-            totals['amount'] += line.balance
-            totals['residual'] += residual
+            is_invoice = move.move_type in invoice_types
+            key = (move.id if is_invoice else False, line.id if not is_invoice else False)
+            document = row['_documents'].get(key)
+            if document is None:
+                original = invoice_amounts.get((move.id, partner.id)) if is_invoice else None
+                document = {
+                    'id': line.id, 'line_ids': [], 'move_id': move.id,
+                    'label': move.name or move.ref or line.name or '',
+                    'no_reminder': line.no_followup,
+                    'invoice_date': fields.Date.to_string(move.invoice_date or line.date),
+                    'due_date': fields.Date.to_string(line.date_maturity) if line.date_maturity else '',
+                    'amount': original['amount'] if original else line.balance,
+                    'amount_currency': original['amount_currency'] if original else line.amount_currency,
+                    'residual': 0.0, 'residual_currency': 0.0, 'currency_id': currency.id,
+                }
+                row['_documents'][key] = document
+                row['lines'].append(document)
+            document['line_ids'].append(line.id)
+            document['no_reminder'] = document['no_reminder'] and line.no_followup
+            due_date = fields.Date.to_string(line.date_maturity) if line.date_maturity else ''
+            if due_date and (not document['due_date'] or due_date < document['due_date']):
+                document['due_date'] = due_date
+            document['residual'] += residual
+            document['residual_currency'] += residual_currency
+
+        for row in groups.values():
+            row.pop('_documents')
+            for document in row['lines']:
+                document['settled'] = document['amount'] - document['residual']
+                for field in ('amount', 'residual', 'settled'):
+                    row[field] += document[field]
+                    totals[field] += document[field]
+                currency_id = document['currency_id']
+                for bucket in (row.setdefault('_currency_totals', {}), currency_totals):
+                    amounts = bucket.setdefault(currency_id, {'amount_currency': 0.0, 'residual_currency': 0.0})
+                    amounts['amount_currency'] += document['amount_currency']
+                    amounts['residual_currency'] += document['residual_currency']
 
         for row in [*groups.values(), totals]:
             currencies = row.pop('_currency_totals', {}) if row is not totals else currency_totals

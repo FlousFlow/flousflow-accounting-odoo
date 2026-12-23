@@ -81,6 +81,7 @@
                                 <th t-out="this.labels.dueDate"/>
                                 <th class="text-end" t-out="this.labels.amount"/>
                                 <th class="text-end" t-out="this.labels.amountCurrency"/>
+                                <th class="text-end" t-out="this.labels.settled"/>
                                 <th class="text-end" t-out="this.labels.residual"/>
                                 <th class="text-end" t-out="this.labels.residualCurrency"/>
                             </tr>
@@ -90,11 +91,12 @@
                                 <th colspan="4" t-out="this.labels.title"/>
                                 <th class="text-end" t-out="this.formatAmount(this.state.totals.amount)"/>
                                 <th class="text-end" t-out="this.formatForeign(this.state.totals, 'amount_currency')"/>
+                                <th class="text-end" t-out="this.formatAmount(this.state.totals.settled)"/>
                                 <th class="text-end" t-out="this.formatAmount(this.state.totals.residual)"/>
                                 <th class="text-end" t-out="this.formatForeign(this.state.totals, 'residual_currency')"/>
                             </tr>
                             <tr t-if="!this.state.rows.length">
-                                <td colspan="8" class="text-center text-muted py-4" t-out="this.labels.empty"/>
+                                <td colspan="9" class="text-center text-muted py-4" t-out="this.labels.empty"/>
                             </tr>
                             <t t-foreach="this.state.rows" t-as="row" t-key="row.partner_id">
                                 <tr class="ff_open_items_partner_row">
@@ -116,6 +118,7 @@
                                     </th>
                                     <td class="text-end" t-out="this.formatAmount(row.amount)"/>
                                     <td class="text-end" t-out="this.formatForeign(row, 'amount_currency')"/>
+                                    <td class="text-end" t-out="this.formatAmount(row.settled)"/>
                                     <td class="text-end" t-out="this.formatAmount(row.residual)"/>
                                     <td class="text-end" t-out="this.formatForeign(row, 'residual_currency')"/>
                                 </tr>
@@ -137,6 +140,7 @@
                                         <td t-out="this.formatDate(line.due_date)"/>
                                         <td class="text-end" t-out="this.formatAmount(line.amount)"/>
                                         <td class="text-end" t-out="this.formatForeign(line, 'amount_currency')"/>
+                                        <td class="text-end" t-out="this.formatAmount(line.settled)"/>
                                         <td class="text-end" t-out="this.formatAmount(line.residual)"/>
                                         <td class="text-end" t-out="this.formatForeign(line, 'residual_currency')"/>
                                     </tr>

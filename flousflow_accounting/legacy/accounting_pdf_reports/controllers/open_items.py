@@ -74,7 +74,7 @@ def build_open_items_xlsx(data, scale, company_currency, currencies):
     headers = [
         "No Reminder", "Invoice Date", "Due Date", "Journal Item",
         f"Amount ({company_currency.name})", "Amount Currency",
-        f"Residual ({company_currency.name})", "Residual Currency",
+        f"Residual ({company_currency.name})", "Residual Currency", "Settled",
     ]
     for column, label in enumerate(headers):
         sheet.write_string(5, column, label, header_format)
@@ -86,6 +86,7 @@ def build_open_items_xlsx(data, scale, company_currency, currencies):
         sheet.write_blank(row_index, 5, None, partner_format)
         sheet.write_number(row_index, 6, partner["residual"] / divisor, partner_amount_format)
         sheet.write_blank(row_index, 7, None, partner_format)
+        sheet.write_number(row_index, 8, partner["settled"] / divisor, partner_amount_format)
         row_index += 1
         for line in partner["lines"]:
             sheet.write_string(row_index, 0, "Yes" if line["no_reminder"] else "No")
@@ -113,6 +114,7 @@ def build_open_items_xlsx(data, scale, company_currency, currencies):
                 sheet.write_blank(row_index, 5, None)
                 sheet.write_blank(row_index, 7, None)
             sheet.write_number(row_index, 6, line["residual"] / divisor, amount_format)
+            sheet.write_number(row_index, 8, line["settled"] / divisor, amount_format)
             row_index += 1
 
     totals = data["totals"]
@@ -121,7 +123,8 @@ def build_open_items_xlsx(data, scale, company_currency, currencies):
     sheet.write_blank(row_index, 5, None, total_format)
     sheet.write_number(row_index, 6, totals["residual"] / divisor, total_amount_format)
     sheet.write_blank(row_index, 7, None, total_format)
-    for column, width in enumerate((14, 15, 15, 34, 21, 22, 21, 22)):
+    sheet.write_number(row_index, 8, totals["settled"] / divisor, total_amount_format)
+    for column, width in enumerate((14, 15, 15, 34, 21, 22, 21, 22, 21)):
         sheet.set_column(column, column, width)
     sheet.freeze_panes(6, 0)
     sheet.autofilter(5, 0, max(5, row_index - 1), len(headers) - 1)

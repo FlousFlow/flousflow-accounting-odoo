@@ -47,6 +47,24 @@ class TestOpenItems(AccountTestInvoicingCommon):
         self.assertEqual(later_line['residual'], 600.0)
         self.assertFalse(any(line['id'] == receivable.id for row in settled['rows'] for line in row['lines']))
 
+    def test_open_items_invoice_totals_include_settled_installments(self):
+        invoice = self.init_invoice(
+            'out_invoice', partner=self.partner_a, amounts=[100.0], taxes=[],
+            invoice_date='2025-06-01', post=True,
+        )
+        self._pay(invoice, 40.0, '2025-07-01')
+        data = self.report.get_open_items_data(
+            date_from='2025-12-31', result_selection='customer',
+            partner_ids=[self.partner_a.id],
+        )
+        documents = [line for row in data['rows'] for line in row['lines']
+                     if line['move_id'] == invoice.id]
+        self.assertEqual(len(documents), 1)
+        self.assertEqual(documents[0]['amount'], 100.0)
+        self.assertEqual(documents[0]['settled'], 40.0)
+        self.assertEqual(documents[0]['residual'], 60.0)
+        self.assertEqual(data['totals']['settled'], 40.0)
+
     def test_open_items_filters_account_type_and_move_state(self):
         customer_invoice = self.init_invoice(
             'out_invoice', partner=self.partner_a, amounts=[100.0], taxes=[],

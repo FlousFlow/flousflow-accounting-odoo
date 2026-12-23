@@ -7697,3 +7697,15 @@ msgstr "بالآلاف"
 #: code:addons/flousflow_accounting/static/src/legacy/accounting_pdf_reports/open_items/open_items.js:0
 msgid "In M$"
 msgstr "بالملايين"
+
+#. module: flousflow_accounting
+#. odoo-javascript
+#: code:addons/flousflow_accounting/static/src/legacy/accounting_pdf_reports/open_items/open_items.js:0
+msgid "Original Amount"
+msgstr "المبلغ الأصلي"
+
+#. module: flousflow_accounting
+#. odoo-javascript
+#: code:addons/flousflow_accounting/static/src/legacy/accounting_pdf_reports/open_items/open_items.js:0
+msgid "Settled"
+msgstr "المسوى"
