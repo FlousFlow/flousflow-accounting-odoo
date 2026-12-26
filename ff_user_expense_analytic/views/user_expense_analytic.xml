@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_users_form_expense_analytic" model="ir.ui.view">
+        <field name="name">res.users.form.expense.analytic</field>
+        <field name="model">res.users</field>
+        <field name="inherit_id" ref="base.view_users_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//sheet" position="inside">
+                <group string="Expense Analytic Accounts" groups="account.group_account_manager">
+                    <field name="ff_expense_analytic_ids" nolabel="1">
+                        <list editable="bottom">
+                            <field name="company_id" groups="base.group_multi_company"/>
+                            <field name="analytic_account_id"/>
+                        </list>
+                    </field>
+                </group>
+            </xpath>
+        </field>
+    </record>
+</odoo>
