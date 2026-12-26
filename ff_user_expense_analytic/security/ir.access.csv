@@ -1,3 +1,0 @@
-id,name,model_id,group_id/id,operation,domain
-access_ff_user_expense_analytic_manager,User expense analytic manager,ff.user.expense.analytic,account.group_account_manager,crud,
-rule_ff_user_expense_analytic_company,User expense analytics by company,ff.user.expense.analytic,,crud,"[('company_id', 'in', company_ids)]"
