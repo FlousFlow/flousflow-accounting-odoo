@@ -147,6 +147,8 @@ class ReportCustomerStatement(models.AbstractModel):
                 'label': line.move_id.name or line.move_id.ref or line.name,
                 'reference': line.move_id.ref or line.move_id.name,
                 'amount': amount,
+                'debit': line.debit,
+                'credit': line.credit,
                 'amount_currency': line.amount_currency,
                 'currency_id': line.currency_id.id,
                 'currency_name': line.currency_id.name,
@@ -164,6 +166,8 @@ class ReportCustomerStatement(models.AbstractModel):
                 'label': self._statement_label('Opening Balance'),
                 'reference': False,
                 'amount': opening_amount,
+                'debit': max(opening_amount, 0.0),
+                'credit': max(-opening_amount, 0.0),
                 'amount_currency': False,
                 'currency_id': currency.id,
                 'currency_name': currency.name,
@@ -194,8 +198,12 @@ class ReportCustomerStatement(models.AbstractModel):
                 'id': partner.id,
                 'name': partner.display_name,
                 'amount': partner_totals[partner.id],
+                'debit': sum(line['debit'] for line in grouped[partner.id]),
+                'credit': sum(line['credit'] for line in grouped[partner.id]),
                 'lines': grouped[partner.id],
             } for partner in partners],
+            'total_debit': sum(line['debit'] for lines in grouped.values() for line in lines),
+            'total_credit': sum(line['credit'] for lines in grouped.values() for line in lines),
             'line_count': len(move_lines) + len(opening_balances),
         }
 
@@ -340,6 +348,7 @@ class ReportInteractiveCustomerStatement(models.AbstractModel):
                 'is_vendor': bool(scopes and all(scope in ('payable', 'non_trade_payable') for scope in scopes)),
                 'period': (report_data['date_from'], report_data['date_to']),
                 'scale_suffix': suffix,
+                'divisor': divisor,
                 'grand_total': sum(partner['amount'] for partner in report_data['partners']) / divisor,
             })
         else:
@@ -370,6 +379,7 @@ class ReportInteractiveCustomerStatement(models.AbstractModel):
                     'is_vendor': bool(scopes and all(scope in ('payable', 'non_trade_payable') for scope in scopes)),
                     'period': (report_data['date_from'], report_data['date_to']),
                     'scale_suffix': suffix,
+                'divisor': divisor,
                     'grand_total': sum(
                         partner['amount'] for partner in report_data['partners']
                     ) / divisor,

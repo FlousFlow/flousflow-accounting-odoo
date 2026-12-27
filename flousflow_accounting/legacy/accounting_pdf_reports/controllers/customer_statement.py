@@ -72,7 +72,7 @@ def build_customer_statement_xlsx(data, scopes, scale, company_currency, foreign
     sheet.write_string(0, 0, f"{report_title} — {data['company_name']}", title_format)
     sheet.write_string(1, 0, f"Period: {data['date_from']} to {data['date_to']}", meta_format)
     sheet.write_string(2, 0, f"Entries: {data['target_move'].title()} | Currency: {company_currency.name} | Scale: {scale}", meta_format)
-    headers = ["Partner", "Document", "Date", "Due Date", "Reference", f"Amount ({company_currency.name})", "Amount in Currency", "Currency"]
+    headers = ["Partner", "Document", "Date", "Due Date", "Reference", f"Amount ({company_currency.name})", "Amount in Currency", "Currency", "Debit", "Credit"]
     for column, label in enumerate(headers):
         sheet.write_string(4, column, label, header_format)
 
@@ -83,6 +83,8 @@ def build_customer_statement_xlsx(data, scopes, scale, company_currency, foreign
         sheet.write_number(row, 5, partner["amount"] / divisor, partner_amount_format)
         for column in (6, 7):
             sheet.write_blank(row, column, None, partner_format)
+        sheet.write_number(row, 8, partner["debit"] / divisor, partner_amount_format)
+        sheet.write_number(row, 9, partner["credit"] / divisor, partner_amount_format)
         total += partner["amount"]
         row += 1
         for line in partner["lines"]:
@@ -103,13 +105,17 @@ def build_customer_statement_xlsx(data, scopes, scale, company_currency, foreign
                 currency_id = line.get("currency_id")
                 sheet.write_number(row, 6, line.get("amount_currency") or 0.0, foreign_format(currency_id))
                 sheet.write_string(row, 7, line.get("currency_name") or "")
+            sheet.write_number(row, 8, line["debit"] / divisor, amount_format)
+            sheet.write_number(row, 9, line["credit"] / divisor, amount_format)
             row += 1
 
     sheet.merge_range(row, 0, row, 4, "Total", total_format)
     sheet.write_number(row, 5, total / divisor, total_amount_format)
     sheet.write_blank(row, 6, None, total_format)
     sheet.write_blank(row, 7, None, total_format)
-    for column, width in enumerate((28, 28, 14, 14, 24, 22, 22, 14)):
+    sheet.write_number(row, 8, sum(p["debit"] for p in data["partners"]) / divisor, total_amount_format)
+    sheet.write_number(row, 9, sum(p["credit"] for p in data["partners"]) / divisor, total_amount_format)
+    for column, width in enumerate((28, 28, 14, 14, 24, 22, 22, 14, 22, 22)):
         sheet.set_column(column, column, width)
     sheet.freeze_panes(5, 0)
     sheet.autofilter(4, 0, max(4, row - 1), len(headers) - 1)

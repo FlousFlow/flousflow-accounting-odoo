@@ -60,11 +60,13 @@
                         </style>
                         <table class="table table-sm table-reports ff_customer_statement_pdf_table">
                             <colgroup>
-                                <col style="width: 9%;"/>
-                                <col style="width: 9%;"/>
-                                <col style="width: 37%;"/>
-                                <col style="width: 25%;"/>
-                                <col style="width: 20%;"/>
+                                <col style="width: 12%;"/>
+                                <col style="width: 12%;"/>
+                                <col style="width: 21%;"/>
+                                <col style="width: 19%;"/>
+                                <col style="width: 12%;"/>
+                                <col style="width: 12%;"/>
+                                <col style="width: 12%;"/>
                             </colgroup>
                             <thead>
                                 <tr>
@@ -72,6 +74,7 @@
                                     <th>Due Date</th>
                                     <th>Label</th>
                                     <th>Reference</th>
+                                    <th class="text-end">Debit</th><th class="text-end">Credit</th>
                                     <th class="text-end">Amount<t t-out="statement['scale_suffix']"/></th>
                                 </tr>
                             </thead>
@@ -79,6 +82,8 @@
                                 <t t-foreach="statement['report_data']['partners']" t-as="statement_partner">
                                     <tr class="fw-bold bg-light">
                                         <td t-out="statement_partner['name']" colspan="4"/>
+                                        <td class="text-end" t-out="statement_partner['debit'] / statement['divisor']" t-options="{'widget': 'monetary', 'display_currency': currency}"/>
+                                        <td class="text-end" t-out="statement_partner['credit'] / statement['divisor']" t-options="{'widget': 'monetary', 'display_currency': currency}"/>
                                         <td class="text-end text-nowrap">
                                             <span t-out="statement_partner['scaled_amount']" t-options="{'widget': 'monetary', 'display_currency': currency}"/>
                                             <t t-out="statement['scale_suffix']"/>
@@ -89,6 +94,8 @@
                                         <td><span t-if="line['date_maturity']" t-out="line['date_maturity']" t-options="{'widget': 'date'}"/></td>
                                         <td t-out="line['label']"/>
                                         <td><span t-out="line['reference'] or ''"/></td>
+                                        <td class="text-end" t-out="line['debit'] / statement['divisor']" t-options="{'widget': 'monetary', 'display_currency': currency}"/>
+                                        <td class="text-end" t-out="line['credit'] / statement['divisor']" t-options="{'widget': 'monetary', 'display_currency': currency}"/>
                                         <td class="text-end text-nowrap">
                                             <span t-out="line['scaled_amount']" t-options="{'widget': 'monetary', 'display_currency': currency}"/>
                                             <t t-out="statement['scale_suffix']"/>
@@ -97,6 +104,8 @@
                                 </t>
                                 <tr class="fw-bold border-top">
                                     <td colspan="4" t-out="report_labels['grand_total']"/>
+                                    <td class="text-end" t-out="statement['report_data']['total_debit'] / statement['divisor']" t-options="{'widget': 'monetary', 'display_currency': currency}"/>
+                                    <td class="text-end" t-out="statement['report_data']['total_credit'] / statement['divisor']" t-options="{'widget': 'monetary', 'display_currency': currency}"/>
                                     <td class="text-end text-nowrap">
                                         <span t-out="statement['grand_total']" t-options="{'widget': 'monetary', 'display_currency': currency}"/>
                                         <t t-out="statement['scale_suffix']"/>
@@ -177,7 +186,9 @@
                                 <thead>
                                     <tr>
                                         <th t-out="'التاريخ' if arabic else 'Date'"/><th t-out="'المستند' if arabic else 'Document'"/><th t-out="'الرقم المرجعي' if arabic else 'Reference'"/>
-                                        <th t-out="'تاريخ الاستحقاق' if arabic else 'Due Date'"/><th class="text-end" t-out="'المبلغ' if arabic else 'Amount'"/>
+                                        <th t-out="'تاريخ الاستحقاق' if arabic else 'Due Date'"/>
+                                        <th class="text-end" t-out="'المدين' if arabic else 'Debit'"/><th class="text-end" t-out="'الدائن' if arabic else 'Credit'"/>
+                                        <th class="text-end" t-out="'المبلغ' if arabic else 'Amount'"/>
                                     </tr>
                                 </thead>
                                 <tbody>
@@ -186,12 +197,16 @@
                                         <td t-out="line['label']"/>
                                         <td t-out="line['reference'] or ''"/>
                                         <td class="o_om_date"><span t-if="line['date_maturity']" t-out="line['date_maturity']" t-options="{'widget': 'date'}"/></td>
+                                        <td class="text-end"><span t-out="line['debit']" t-options="{'widget': 'monetary', 'display_currency': currency}"/></td>
+                                        <td class="text-end"><span t-out="line['credit']" t-options="{'widget': 'monetary', 'display_currency': currency}"/></td>
                                         <td class="text-end"><span t-out="line['amount']" t-options="{'widget': 'monetary', 'display_currency': currency}"/></td>
                                     </tr>
                                 </tbody>
                                 <tbody>
                                     <tr class="o_om_total">
                                         <td colspan="4" t-out="'الرصيد الختامي' if arabic else 'Closing Balance'"/>
+                                        <td class="text-end"><span t-out="entry['debit']" t-options="{'widget': 'monetary', 'display_currency': currency}"/></td>
+                                        <td class="text-end"><span t-out="entry['credit']" t-options="{'widget': 'monetary', 'display_currency': currency}"/></td>
                                         <td class="text-end"><span t-out="entry['amount']" t-options="{'widget': 'monetary', 'display_currency': currency}"/></td>
                                     </tr>
                                 </tbody>

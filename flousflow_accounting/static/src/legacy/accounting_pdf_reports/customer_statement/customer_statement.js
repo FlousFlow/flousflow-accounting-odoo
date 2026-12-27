@@ -330,6 +330,14 @@ export class CustomerStatement extends Component {
         ];
     }
 
+    get totalDebit() {
+        return this.state.partners.reduce((total, partner) => total + partner.debit, 0);
+    }
+
+    get totalCredit() {
+        return this.state.partners.reduce((total, partner) => total + partner.credit, 0);
+    }
+
     get totalAmount() {
         return this.state.partners.reduce((total, partner) => total + partner.amount, 0);
     }

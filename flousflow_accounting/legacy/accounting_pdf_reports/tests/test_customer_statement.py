@@ -89,6 +89,41 @@ class TestInteractiveCustomerStatement(AccountTestInvoicingCommon):
         self.assertEqual(result['date_from'], fields.Date.to_string(expected_from))
         self.assertEqual(result['date_to'], fields.Date.to_string(expected_to))
 
+    def test_statement_debit_credit_include_net_opening(self):
+        self.init_invoice('out_invoice', partner=self.partner_a, amounts=[100.0], taxes=[],
+                          invoice_date='2025-01-15', post=True)
+        self.init_invoice('out_invoice', partner=self.partner_a, amounts=[80.0], taxes=[],
+                          invoice_date='2025-02-10', post=True)
+        self.init_invoice('out_refund', partner=self.partner_a, amounts=[30.0], taxes=[],
+                          invoice_date='2025-02-20', post=True)
+        report = self.env['report.flousflow_accounting.apr__customer_statement_data']
+        result = report.get_interactive_data(
+            period_type='custom', custom_date_from='2025-02-01', custom_date_to='2025-02-28',
+            account_scopes=['receivable'], partner_ids=self.partner_a.commercial_partner_id.ids,
+            target_move='posted',
+        )
+        partner = result['partners'][0]
+        self.assertAlmostEqual(partner['debit'], 180.0)
+        self.assertAlmostEqual(partner['credit'], 30.0)
+        self.assertAlmostEqual(partner['amount'], 150.0)
+        self.assertAlmostEqual(result['total_debit'], 180.0)
+        self.assertAlmostEqual(result['total_credit'], 30.0)
+        for line in partner['lines']:
+            self.assertAlmostEqual(line['debit'] - line['credit'], line['amount'])
+
+        from io import BytesIO
+        from zipfile import ZipFile
+        from odoo.addons.flousflow_accounting.legacy.accounting_pdf_reports.controllers.customer_statement import (
+            build_customer_statement_xlsx,
+        )
+        workbook = build_customer_statement_xlsx(
+            result, ['receivable'], 'unit', self.env.company.currency_id, {},
+        )
+        with ZipFile(BytesIO(workbook)) as archive:
+            strings = archive.read('xl/sharedStrings.xml')
+            self.assertIn(b'Debit', strings)
+            self.assertIn(b'Credit', strings)
+
     def test_period_partner_state_and_tag_filters(self):
         self.init_invoice('out_invoice', partner=self.partner_a, amounts=[100.0], taxes=[],
                           invoice_date='2025-02-10', post=True)
