@@ -18,7 +18,7 @@
                         domain="[('state', '=', 'canceled')]"/>
             </xpath>
             <xpath expr="//filter[@name='groupby_date']" position="attributes">
-                <attribute name="string">تاريخ الدفع</attribute>
+                <attribute name="string">التاريخ</attribute>
                 <attribute name="context">{'group_by': 'date'}</attribute>
             </xpath>
         </field>

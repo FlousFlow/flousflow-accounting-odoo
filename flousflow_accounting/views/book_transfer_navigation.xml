@@ -28,7 +28,7 @@
                 <field name="date"/>
                 <filter name="by_source" string="دفتر اليومية المصدر" context="{'group_by': 'journal_id'}"/>
                 <filter name="by_destination" string="دفتر اليومية المستهدف" context="{'group_by': 'destination_journal_id'}"/>
-                <filter name="by_month" string="الشهر" context="{'group_by': 'date:month'}"/>
+                <filter name="by_month" string="التاريخ" context="{'group_by': 'date'}"/>
             </search>
         </field>
     </record>
