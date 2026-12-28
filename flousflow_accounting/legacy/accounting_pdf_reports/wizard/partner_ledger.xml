@@ -33,13 +33,13 @@
     </record>
 
     <record id="apr__action_interactive_partner_ledger" model="ir.actions.client">
-        <field name="name">Partner Ledger</field>
+        <field name="name">Partner General Ledger</field>
         <field name="tag">flousflow_accounting.apr__partner_ledger</field>
         <field name="target">main</field>
     </record>
 
     <menuitem id="apr__menu_partner_ledger"
-              name="Partner Ledger"
+              name="Partner General Ledger"
               sequence="10"
               parent="account.account_reports_partners_reports_menu"
               action="apr__action_interactive_partner_ledger"

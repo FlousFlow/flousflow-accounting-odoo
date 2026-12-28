@@ -39,7 +39,7 @@ def _parse_ids(value):
     return list(dict.fromkeys(ids))
 
 
-def build_partner_ledger_xlsx(report, partner_rows, move_lines, company_currency, scale="unit"):
+def build_partner_ledger_xlsx(report, partner_rows, move_lines, company_currency, scale="unit", expanded_ids=()):
     """Build a workbook containing the filtered Partner Ledger and its details."""
     divisor, number_format = SCALES[scale]
     output = BytesIO()
@@ -91,6 +91,7 @@ def build_partner_ledger_xlsx(report, partner_rows, move_lines, company_currency
             foreign_formats[currency.id] = workbook.add_format({"num_format": f"{positive};{negative}"})
         return foreign_formats[currency.id]
 
+    expanded_ids = set(expanded_ids)
     row = 6
     totals = {"debit": 0.0, "credit": 0.0, "balance": 0.0}
     for partner in partner_rows:
@@ -103,6 +104,8 @@ def build_partner_ledger_xlsx(report, partner_rows, move_lines, company_currency
         totals["credit"] += partner["credit"]
         totals["balance"] += partner["balance"]
         row += 1
+        if partner["id"] not in expanded_ids:
+            continue
         opening_balance = opening_by_partner[partner["id"]]
         if not company_currency.is_zero(opening_balance):
             sheet.write_blank(row, 0, None)
@@ -164,7 +167,9 @@ class PartnerLedgerExportController(Controller):
         account_scope="trade",
         partner_ids="",
         partner_tag_ids="",
+        sales_team_id=0,
         search="",
+        expanded_ids="",
         scale="unit",
         **kwargs,
     ):
@@ -187,13 +192,16 @@ class PartnerLedgerExportController(Controller):
             partner_ids=selected_partner_ids,
             account_scope=account_scope,
             partner_tag_ids=selected_tag_ids,
+            sales_team_id=sales_team_id,
         )
         report_data["account_scope"] = account_scope
         partner_rows = report_data["partners"]
         if search and search.strip():
             query = search.strip().casefold()
             partner_rows = [partner for partner in partner_rows if query in partner["name"].casefold()]
-        partner_record_ids = [partner["id"] for partner in partner_rows]
+        visible_ids = {partner["id"] for partner in partner_rows}
+        expanded_partner_ids = set(_parse_ids(expanded_ids)) & visible_ids
+        partner_record_ids = list(expanded_partner_ids)
         if partner_record_ids:
             domain = [
                 ("company_id", "in", report_data["company_ids"]),
@@ -205,11 +213,13 @@ class PartnerLedgerExportController(Controller):
                 ("parent_state", "in", ("posted", "draft") if target_move == "all" else ("posted",)),
                 ("display_type", "not in", ("line_section", "line_note")),
             ]
+            domain += report_model._partner_sales_team_domain(sales_team_id, report_data["company_ids"])
             move_lines = request.env["account.move.line"].search(domain, order="date, move_id, id")
         else:
             move_lines = request.env["account.move.line"]
         body = build_partner_ledger_xlsx(
             report_data, partner_rows, move_lines, request.env.company.currency_id, scale=scale,
+            expanded_ids=expanded_partner_ids,
         )
         filename = f"partner-ledger-{report_data['date_from']}-to-{report_data['date_to']}.xlsx"
         return request.make_response(body, [

@@ -97,7 +97,7 @@ class ReportPartnerLedger(models.AbstractModel):
     def get_interactive_data(self, period_type='fiscal_year', period_anchor=None,
                              custom_date_from=None, custom_date_to=None,
                              target_move='posted', partner_ids=None,
-                             account_scope='trade', partner_tag_ids=None):
+                             account_scope='trade', partner_tag_ids=None, sales_team_id=0):
         """Return the interactive Partner Ledger using the same posted move lines as the PDF."""
         if not any(self.env.user.has_group(group) for group in (
             'account.group_account_readonly', 'account.group_account_invoice',
@@ -130,6 +130,7 @@ class ReportPartnerLedger(models.AbstractModel):
             ('parent_state', 'in', ('posted', 'draft') if target_move == 'all' else ('posted',)),
             ('display_type', 'not in', ('line_section', 'line_note')),
         ]
+        domain += self._partner_sales_team_domain(sales_team_id, companies.ids)
         if partner_ids:
             try:
                 ids = list({int(value) for value in partner_ids})
@@ -169,7 +170,15 @@ class ReportPartnerLedger(models.AbstractModel):
             for partner_record, debit, credit in opening_grouped:
                 partner = partner_record.commercial_partner_id
                 opening_totals[partner.id] = opening_totals.get(partner.id, 0.0) + (debit or 0.0) - (credit or 0.0)
-        partner_ids_to_show = set(partner_totals) | set(opening_totals)
+        # Historical reconciled partners with no opening balance or period
+        # movement do not contribute to this period's ledger.
+        currency = company.currency_id
+        partner_ids_to_show = {
+            partner_id for partner_id in set(partner_totals) | set(opening_totals)
+            if not currency.is_zero(opening_totals.get(partner_id, 0.0))
+            or not currency.is_zero(partner_totals.get(partner_id, {}).get('debit', 0.0))
+            or not currency.is_zero(partner_totals.get(partner_id, {}).get('credit', 0.0))
+        }
         if partner_ids:
             partner_ids_to_show.update(found.mapped('commercial_partner_id').ids)
         partners = self.env['res.partner'].browse(list(partner_ids_to_show)).sorted(
@@ -202,6 +211,23 @@ class ReportPartnerLedger(models.AbstractModel):
             'draft_count': draft_count,
         }
 
+    def _partner_sales_team_domain(self, sales_team_id, company_ids):
+        """Filter the commercial partner so payments and opening balances remain included."""
+        try:
+            team_id = int(sales_team_id or 0)
+        except (TypeError, ValueError):
+            raise ValidationError(_('Invalid sales team selection.'))
+        if team_id == 0:
+            return []
+        if team_id == -1:
+            return [('partner_id.commercial_partner_id.team_id', '=', False)]
+        team = self.env['crm.team'].search([
+            ('id', '=', team_id), ('company_id', 'in', [False] + list(company_ids)),
+        ], limit=1)
+        if not team:
+            raise ValidationError(_('The selected sales team is unavailable.'))
+        return [('partner_id.commercial_partner_id.team_id', '=', team.id)]
+
     @api.model
     def get_partner_filter_options(self, partner_ids=None):
         if not any(self.env.user.has_group(group) for group in (
@@ -222,9 +248,13 @@ class ReportPartnerLedger(models.AbstractModel):
         else:
             partners = self.env['res.partner']
         tags = self.env['res.partner.category'].search([], order='name', limit=200)
+        teams = self.env['crm.team'].search([
+            ('company_id', 'in', [False] + companies.ids),
+        ], order='name')
         return {
             'partners': [{'id': partner.id, 'name': partner.display_name} for partner in partners],
             'tags': [{'id': tag.id, 'name': tag.name} for tag in tags],
+            'sales_teams': [{'id': team.id, 'name': team.display_name} for team in teams],
         }
 
     @api.model
@@ -249,11 +279,12 @@ class ReportPartnerLedger(models.AbstractModel):
 
     @api.model
     def get_interactive_partner_lines(self, partner_id, date_from, date_to,
-                                      target_move='posted', account_scope='trade'):
+                                      target_move='posted', account_scope='trade', sales_team_id=0):
         """Load details only after a partner row is expanded."""
         data = self.get_interactive_data(
             period_type='custom', custom_date_from=date_from, custom_date_to=date_to,
             target_move=target_move, partner_ids=[partner_id], account_scope=account_scope,
+            sales_team_id=sales_team_id,
         )
         partner = self.env['res.partner'].browse(int(partner_id)).commercial_partner_id
         company_ids = data['company_ids']
@@ -268,6 +299,7 @@ class ReportPartnerLedger(models.AbstractModel):
             ('parent_state', 'in', ('posted', 'draft') if target_move == 'all' else ('posted',)),
             ('display_type', 'not in', ('line_section', 'line_note')),
         ]
+        domain += self._partner_sales_team_domain(sales_team_id, company_ids)
         lines = self.env['account.move.line'].search(domain, order='date, move_id, id')
         partner_row = next((item for item in data['partners'] if item['id'] == partner.id), {})
         opening_balance = partner_row.get('opening_balance', 0.0)

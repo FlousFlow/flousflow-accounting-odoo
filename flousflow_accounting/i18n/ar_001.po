@@ -845,6 +845,8 @@ msgid "JRNL"
 msgstr ""
 
 #. module: flousflow_accounting
+#. odoo-javascript
+#: code:addons/flousflow_accounting/static/src/legacy/accounting_pdf_reports/partner_ledger/partner_ledger.js:0
 #: model_terms:ir.ui.view,arch_db:flousflow_accounting.apr__report_journal
 #: model:ir.model.fields,field_description:flousflow_accounting.field_flousflow_account_loan__journal_id
 msgid "Journal"
@@ -1037,6 +1039,7 @@ msgstr "الشريك"
 #: model:ir.actions.act_window,name:flousflow_accounting.apr__action_account_partner_ledger_menu
 #: model:ir.actions.report,name:flousflow_accounting.apr__action_report_partnerledger
 #: model:ir.ui.menu,name:flousflow_accounting.apr__menu_partner_ledger
+#: model:ir.actions.client,name:flousflow_accounting.apr__action_interactive_partner_ledger
 #: model_terms:ir.ui.view,arch_db:flousflow_accounting.apr__report_partnerledger
 msgid "Partner Ledger"
 msgstr "دفتر أستاذ الشركاء"
@@ -7677,6 +7680,77 @@ msgid "Grand Total"
 msgstr "الإجمالي العام"
 
 #. module: flousflow_accounting
+#. odoo-javascript
+#: code:addons/flousflow_accounting/static/src/legacy/accounting_pdf_reports/partner_ledger/partner_ledger.js:0
+#: code:addons/flousflow_accounting/static/src/legacy/accounting_pdf_reports/partner_ledger/partner_ledger.xml:0
+msgid "Sales Team"
+msgstr "فريق المبيعات"
+
+#. module: flousflow_accounting
+#. odoo-javascript
+#: code:addons/flousflow_accounting/static/src/legacy/accounting_pdf_reports/partner_ledger/partner_ledger.js:0
+#: code:addons/flousflow_accounting/static/src/legacy/accounting_pdf_reports/partner_ledger/partner_ledger.xml:0
+msgid "All Sales Teams"
+msgstr "كل فرق المبيعات"
+
+#. module: flousflow_accounting
+#. odoo-javascript
+#: code:addons/flousflow_accounting/static/src/legacy/accounting_pdf_reports/partner_ledger/partner_ledger.js:0
+#: code:addons/flousflow_accounting/static/src/legacy/accounting_pdf_reports/partner_ledger/partner_ledger.xml:0
+msgid "No Sales Team"
+msgstr "بدون فريق مبيعات"
+
+#. module: flousflow_accounting
+#. odoo-javascript
+#: code:addons/flousflow_accounting/static/src/legacy/accounting_pdf_reports/partner_ledger/partner_ledger.js:0
+#: code:addons/flousflow_accounting/static/src/legacy/accounting_pdf_reports/partner_ledger/partner_ledger.xml:0
+msgid "In units"
+msgstr "بالوحدات"
+
+#. module: flousflow_accounting
+#. odoo-javascript
+#: code:addons/flousflow_accounting/static/src/legacy/accounting_pdf_reports/partner_ledger/partner_ledger.js:0
+#: code:addons/flousflow_accounting/static/src/legacy/accounting_pdf_reports/partner_ledger/partner_ledger.xml:0
+msgid "In thousands"
+msgstr "بالآلاف"
+
+#. module: flousflow_accounting
+#. odoo-javascript
+#: code:addons/flousflow_accounting/static/src/legacy/accounting_pdf_reports/partner_ledger/partner_ledger.js:0
+#: code:addons/flousflow_accounting/static/src/legacy/accounting_pdf_reports/partner_ledger/partner_ledger.xml:0
+msgid "In millions"
+msgstr "بالملايين"
+
+#. module: flousflow_accounting
+#. odoo-javascript
+#: code:addons/flousflow_accounting/static/src/legacy/accounting_pdf_reports/partner_ledger/partner_ledger.js:0
+#: code:addons/flousflow_accounting/static/src/legacy/accounting_pdf_reports/partner_ledger/partner_ledger.xml:0
+msgid "Previous period"
+msgstr "الفترة السابقة"
+
+#. module: flousflow_accounting
+#. odoo-javascript
+#: code:addons/flousflow_accounting/static/src/legacy/accounting_pdf_reports/partner_ledger/partner_ledger.js:0
+#: code:addons/flousflow_accounting/static/src/legacy/accounting_pdf_reports/partner_ledger/partner_ledger.xml:0
+msgid "Next period"
+msgstr "الفترة التالية"
+
+#. module: flousflow_accounting
+#. odoo-javascript
+#: code:addons/flousflow_accounting/static/src/legacy/accounting_pdf_reports/partner_ledger/partner_ledger.js:0
+#: code:addons/flousflow_accounting/static/src/legacy/accounting_pdf_reports/partner_ledger/partner_ledger.xml:0
+msgid "Invalid sales team selection."
+msgstr "اختيار فريق المبيعات غير صالح."
+
+#. module: flousflow_accounting
+#. odoo-javascript
+#: code:addons/flousflow_accounting/static/src/legacy/accounting_pdf_reports/partner_ledger/partner_ledger.js:0
+#: code:addons/flousflow_accounting/static/src/legacy/accounting_pdf_reports/partner_ledger/partner_ledger.xml:0
+msgid "The selected sales team is unavailable."
+msgstr "فريق المبيعات المحدد غير متاح."
+
+
+#. module: flousflow_accounting
 #: model_terms:ir.ui.view,arch_db:flousflow_accounting.journal_entry_search_amount_description
 msgid "Entry Total"
 msgstr "إجمالي القيد"
@@ -7812,21 +7886,40 @@ msgstr "الرصيد النهائي"
 #: code:addons/flousflow_accounting/static/src/legacy/accounting_pdf_reports/trial_balance/trial_balance.xml:0
 msgid "Cash Basis Method"
 msgstr "الطريقة النقدية"
+#. module: flousflow_accounting
+#. odoo-javascript
+#: code:addons/flousflow_accounting/static/src/legacy/accounting_pdf_reports/partner_ledger/partner_ledger.js:0
+#: model:ir.actions.client,name:flousflow_accounting.apr__action_interactive_partner_ledger
+#: model:ir.ui.menu,name:flousflow_accounting.apr__menu_partner_ledger
+msgid "Partner General Ledger"
+msgstr "دفتر الأستاذ العام للشركاء"
 
 #. module: flousflow_accounting
 #. odoo-javascript
-#: code:addons/flousflow_accounting/static/src/legacy/accounting_pdf_reports/trial_balance/trial_balance.xml:0
-msgid "In units"
-msgstr "بالوحدات"
+#: code:addons/flousflow_accounting/static/src/legacy/accounting_pdf_reports/partner_ledger/partner_ledger.js:0
+msgid "Currency Amount"
+msgstr "عملة المبلغ"
 
 #. module: flousflow_accounting
 #. odoo-javascript
-#: code:addons/flousflow_accounting/static/src/legacy/accounting_pdf_reports/trial_balance/trial_balance.xml:0
-msgid "In thousands"
-msgstr "بالآلاف"
+#: code:addons/flousflow_accounting/static/src/legacy/accounting_pdf_reports/partner_ledger/partner_ledger.js:0
+msgid "Total Partner Ledger"
+msgstr "الإجمالي دفتر الأستاذ العام للشركاء"
 
 #. module: flousflow_accounting
 #. odoo-javascript
-#: code:addons/flousflow_accounting/static/src/legacy/accounting_pdf_reports/trial_balance/trial_balance.xml:0
-msgid "In millions"
-msgstr "بالملايين"
+#: code:addons/flousflow_accounting/static/src/legacy/accounting_pdf_reports/partner_ledger/partner_ledger.js:0
+msgid "Matching Number"
+msgstr "مطابقة"
+
+#. module: flousflow_accounting
+#. odoo-javascript
+#: code:addons/flousflow_accounting/static/src/legacy/accounting_pdf_reports/partner_ledger/partner_ledger.js:0
+msgid "Account: %s"
+msgstr "الحساب: %s"
+
+#. module: flousflow_accounting
+#. odoo-javascript
+#: code:addons/flousflow_accounting/static/src/legacy/accounting_pdf_reports/partner_ledger/partner_ledger.js:0
+msgid "In %s"
+msgstr "في %s"

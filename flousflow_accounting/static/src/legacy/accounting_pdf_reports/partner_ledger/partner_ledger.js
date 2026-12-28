@@ -3,6 +3,9 @@ import { _t } from "@web/core/l10n/translation";
 import { registry } from "@web/core/registry";
 import { useService } from "@web/core/utils/hooks";
 import { ControlPanel } from "@web/search/control_panel/control_panel";
+import { Dropdown } from "@web/core/dropdown/dropdown";
+import { DropdownItem } from "@web/core/dropdown/dropdown_item";
+import { getCurrency } from "@web/core/currency";
 import { formatMonetary } from "@web/views/fields/formatters";
 import { standardActionServiceProps } from "@web/webclient/actions/action_plugin";
 import { deserializeDate } from "@web/core/l10n/dates";
@@ -10,15 +13,16 @@ import { Component, onWillStart, proxy, useProps } from "@odoo/owl";
 const { DateTime } = luxon;
 export class PartnerLedger extends Component {
     static template = "flousflow_accounting.apr__PartnerLedger";
-    static components = { ControlPanel };
+    static components = { ControlPanel, Dropdown, DropdownItem };
     props = useProps(standardActionServiceProps);
     setup() {
+        this.env.config.setDisplayName(this.reportTitle);
         this.orm = useService("orm"); this.action = useService("action"); this.notification = useService("notification");
         const today = DateTime.now();
         const context = this.props.action.context || {};
         const initialPartnerIds = context.partner_ids || [];
         const initialPartnerTagIds = context.partner_tag_ids || [];
-        this.state = proxy({ anchor: today.toISODate(), periodType: "fiscal_year", dateFrom: "", dateTo: "", customFrom: "", customTo: "", targetMove: "posted", accountScope: "trade", scale: "unit", search: "", partners: [], expandedIds: [], partnerIds: Array.isArray(initialPartnerIds) ? initialPartnerIds : [initialPartnerIds], partnerQuery: "", partnerOptions: [], selectedPartners: [], tags: [], partnerTagIds: Array.isArray(initialPartnerTagIds) ? initialPartnerTagIds : [initialPartnerTagIds], partnerFilterOpen: false, filtersOpen: false, settingsOpen: false, moveActionOpenFor: false, openItemsFor: false, openItemsData: {}, loading: true, companyName: "", currencyId: false, draftCount: 0, dismissedDraftWarning: false });
+        this.state = proxy({ anchor: today.toISODate(), periodType: "fiscal_year", dateFrom: "", dateTo: "", customFrom: "", customTo: "", targetMove: "posted", accountScope: "trade", scale: "unit", search: "", partners: [], expandedIds: [], partnerIds: Array.isArray(initialPartnerIds) ? initialPartnerIds : [initialPartnerIds], partnerQuery: "", partnerOptions: [], selectedPartners: [], tags: [], partnerTagIds: Array.isArray(initialPartnerTagIds) ? initialPartnerTagIds : [initialPartnerTagIds], salesTeamId: 0, salesTeams: [], partnerFilterOpen: false, filtersOpen: false, settingsOpen: false, moveActionOpenFor: false, openItemsFor: false, openItemsData: {}, loading: true, companyName: "", currencyId: false, draftCount: 0, dismissedDraftWarning: false });
         onWillStart(async () => {
             try {
                 const options = await this.orm.call(
@@ -26,6 +30,7 @@ export class PartnerLedger extends Component {
                     [this.state.partnerIds]
                 );
                 this.state.tags = options.tags;
+                this.state.salesTeams = options.sales_teams || [];
                 this.state.selectedPartners = options.partners;
             } catch (error) {
                 this.notification.add(error.message || _t("Partner filters could not be loaded."), { type: "danger" });
@@ -33,13 +38,80 @@ export class PartnerLedger extends Component {
             await this.loadReport();
         });
     }
-    get periodLabel() { return this.state.periodType === "custom" ? `${this.state.dateFrom} – ${this.state.dateTo}` : `FY ${DateTime.fromISO(this.state.anchor).year}`; }
+    get matchingHeading() { return _t("Matching Number"); }
+    get draftWarning() {
+        return _t("There are %s unposted Journal Entries prior to or included in this period.", this.state.draftCount);
+    }
+    formatMovement(value) { return value ? this.formatAmount(value) : ""; }
+    get reportTitle() { return _t("Partner General Ledger"); }
+    get journalHeading() { return _t("Journal"); }
+    get currencyHeading() { return _t("Currency Amount"); }
+    get totalHeading() { return _t("Total Partner Ledger"); }
+    get reportDirection() {
+        return document.body.classList.contains("o_rtl") || document.documentElement.dir === "rtl" ? "rtl" : "ltr";
+    }
+    get periodLabel() {
+        const anchor = DateTime.fromISO(this.state.anchor);
+        if (this.state.periodType === "custom") {
+            return `${this.state.dateFrom || this.state.customFrom} – ${this.state.dateTo || this.state.customTo}`;
+        }
+        if (this.state.periodType === "month") {
+            return anchor.toFormat("LLLL yyyy");
+        }
+        if (this.state.periodType === "quarter") {
+            return `Q${anchor.quarter} ${anchor.year}`;
+        }
+        return this.state.dateTo ? DateTime.fromISO(this.state.dateTo).year : anchor.year;
+    }
+    get salesTeamLabel() {
+        if (this.state.salesTeamId === -1) return _t("No Sales Team");
+        return this.state.salesTeams.find(t => t.id === this.state.salesTeamId)?.name || _t("Sales Team");
+    }
+    get scopeLabel() {
+        const scope = {trade: _t("Trade Partners"), receivable: _t("Receivable"), payable: _t("Payable")}[this.state.accountScope];
+        return _t("Account: %s", scope);
+    }
+    get moveLabel() {
+        return this.state.targetMove === "posted" ? _t("Posted Entries") : _t("All Entries");
+    }
+    get scaleLabel() {
+        if (this.state.scale === "unit") {
+            return _t("In %s", getCurrency(this.state.currencyId)?.symbol || "");
+        }
+        return {rounded: _t("Rounded"), thousand: _t("In thousands"), million: _t("In millions")}[this.state.scale];
+    }
+    async setPeriod(type) {
+        if (type === "custom") {
+            this.state.customFrom = this.state.dateFrom;
+            this.state.customTo = this.state.dateTo;
+        }
+        this.state.periodType = type;
+        await this.loadReport();
+    }
+    async changePeriod(direction) {
+        if (this.state.periodType === "custom") {
+            const from = DateTime.fromISO(this.state.customFrom);
+            const to = DateTime.fromISO(this.state.customTo);
+            const days = Math.round(to.diff(from, "days").days) + 1;
+            this.state.customFrom = from.plus({days: direction * days}).toISODate();
+            this.state.customTo = to.plus({days: direction * days}).toISODate();
+        } else {
+            const months = {month: 1, quarter: 3, fiscal_year: 12}[this.state.periodType];
+            this.state.anchor = DateTime.fromISO(this.state.anchor).plus({months: direction * months}).toISODate();
+        }
+        await this.loadReport();
+    }
+    async setFilter(field, value) {
+        this.state[field] = value;
+        await this.loadReport();
+    }
+    setSearch(event) { this.state.search = event.target.value; }
     get visiblePartners() { const q = this.state.search.trim().toLocaleLowerCase(); return q ? this.state.partners.filter(p => p.name.toLocaleLowerCase().includes(q)) : this.state.partners; }
-    get totals() { return this.state.partners.reduce((s,p)=>({debit:s.debit+p.debit,credit:s.credit+p.credit,balance:s.balance+p.balance}),{debit:0,credit:0,balance:0}); }
+    get totals() { return this.visiblePartners.reduce((s,p)=>({debit:s.debit+p.debit,credit:s.credit+p.credit,balance:s.balance+p.balance}),{debit:0,credit:0,balance:0}); }
     async loadReport() {
         this.state.loading = true;
         try {
-            const d = await this.orm.call("report.flousflow_accounting.apr__report_partnerledger","get_interactive_data",[],{period_type:this.state.periodType,period_anchor:this.state.anchor,custom_date_from:this.state.customFrom,custom_date_to:this.state.customTo,target_move:this.state.targetMove,account_scope:this.state.accountScope,partner_ids:this.state.partnerIds,partner_tag_ids:this.state.partnerTagIds});
+            const d = await this.orm.call("report.flousflow_accounting.apr__report_partnerledger","get_interactive_data",[],{period_type:this.state.periodType,period_anchor:this.state.anchor,custom_date_from:this.state.customFrom,custom_date_to:this.state.customTo,target_move:this.state.targetMove,account_scope:this.state.accountScope,partner_ids:this.state.partnerIds,partner_tag_ids:this.state.partnerTagIds,sales_team_id:this.state.salesTeamId});
             this.state.partners=d.partners; this.state.dateFrom=d.date_from; this.state.dateTo=d.date_to; this.state.companyName=d.company_name; this.state.currencyId=d.currency_id; this.state.companyIds=d.company_ids; this.state.expandedIds=[]; this.state.openItemsFor=false; this.state.openItemsData={}; this.state.draftCount=d.draft_count; this.state.dismissedDraftWarning=false;
         } catch(e) { this.notification.add(e.message||_t("The Partner Ledger could not be loaded."),{type:"danger"}); }
         finally { this.state.loading=false; }
@@ -81,7 +153,7 @@ export class PartnerLedger extends Component {
     async togglePartner(p) {
         if(this.state.expandedIds.includes(p.id)){this.state.expandedIds=this.state.expandedIds.filter(id=>id!==p.id);return;}
         this.state.expandedIds=[...this.state.expandedIds,p.id];
-        if(!p.lines.length){try{p.lines=await this.orm.call("report.flousflow_accounting.apr__report_partnerledger","get_interactive_partner_lines",[],[p.id,this.state.dateFrom,this.state.dateTo,this.state.targetMove,this.state.accountScope]);}catch(e){this.notification.add(e.message||_t("Partner entries could not be loaded."),{type:"danger"});}}
+        if(!p.lines.length){try{p.lines=await this.orm.call("report.flousflow_accounting.apr__report_partnerledger","get_interactive_partner_lines",[p.id,this.state.dateFrom,this.state.dateTo,this.state.targetMove,this.state.accountScope,this.state.salesTeamId]);}catch(e){this.notification.add(e.message||_t("Partner entries could not be loaded."),{type:"danger"});}}
     }
     async toggleOpenItems(partner) {
         if (this.state.openItemsFor === partner.id) {
@@ -140,6 +212,6 @@ export class PartnerLedger extends Component {
     }
     async openDraftMoves(){const a=await this.action.loadAction("account.action_account_moves_all");a.domain=[...(a.domain||[]),["company_id","in",this.state.companyIds],["date","<=",this.state.dateTo],["state","=","draft"]];a.context={...a.context,search_default_posted:false};return this.action.doAction(a);}
     async printReport(){if(!this.visiblePartners.length){this.notification.add(_t("There are no partners to print for the selected filters."),{type:"warning"});return;}const a=await this.action.loadAction("flousflow_accounting.apr__action_account_partner_ledger_menu");a.context={...a.context,ff_statement_scale:this.state.scale,default_date_from:this.state.dateFrom,default_date_to:this.state.dateTo,default_target_move:this.state.targetMove,default_result_selection:this.state.accountScope==="payable"?"supplier":this.state.accountScope==="receivable"?"customer":"customer_supplier",default_partner_ids:this.visiblePartners.map(p=>p.id),default_reconciled:true,default_amount_currency:true};return this.action.doAction(a);}
-    exportXlsx(){if(!this.visiblePartners.length){this.notification.add(_t("There are no partners to export for the selected filters."),{type:"warning"});return;}const params=new URLSearchParams({period_type:this.state.periodType,period_anchor:this.state.anchor,custom_date_from:this.state.customFrom,custom_date_to:this.state.customTo,target_move:this.state.targetMove,account_scope:this.state.accountScope,partner_ids:this.state.partnerIds.join(","),partner_tag_ids:this.state.partnerTagIds.join(","),search:this.state.search,scale:this.state.scale});this.state.settingsOpen=false;return this.action.doAction({type:"ir.actions.act_url",url:`/accounting_pdf_reports/partner_ledger/export?${params.toString()}`,target:"download"});}
+    exportXlsx(){if(!this.visiblePartners.length){this.notification.add(_t("There are no partners to export for the selected filters."),{type:"warning"});return;}const params=new URLSearchParams({period_type:"custom",period_anchor:this.state.anchor,custom_date_from:this.state.dateFrom,custom_date_to:this.state.dateTo,target_move:this.state.targetMove,account_scope:this.state.accountScope,partner_ids:this.state.partnerIds.join(","),partner_tag_ids:this.state.partnerTagIds.join(","),sales_team_id:this.state.salesTeamId,search:this.state.search,expanded_ids:this.state.expandedIds.filter(id=>this.visiblePartners.some(p=>p.id===id)).join(","),scale:this.state.scale});this.state.settingsOpen=false;return this.action.doAction({type:"ir.actions.act_url",url:`/accounting_pdf_reports/partner_ledger/export?${params.toString()}`,target:"download"});}
 }
 registry.category("actions").add("flousflow_accounting.apr__partner_ledger",PartnerLedger);

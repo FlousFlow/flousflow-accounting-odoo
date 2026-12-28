@@ -9,7 +9,11 @@ class TestPartnerLedger(AccountTestInvoicingCommon):
 
     def _ledger(self, **vals):
         wizard = self.env['account.report.partner.ledger'].create(vals)
-        data = wizard.with_context(active_model=wizard._name, active_id=wizard.id).check_report()['data']
+        # Exercise the legacy report directly. The print action now opens the
+        # unified statement and no longer returns the legacy report form.
+        form = wizard.read()[0]
+        data = {'form': form}
+        form['used_context'] = wizard._build_contexts(data)
         return self.env['report.flousflow_accounting.apr__report_partnerledger']._get_report_values(None, data)
 
     def test_partner_ledger(self):

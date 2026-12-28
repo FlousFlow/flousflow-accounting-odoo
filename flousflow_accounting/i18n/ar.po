@@ -2075,6 +2075,8 @@ msgid "JRNL"
 msgstr "JRNL"
 
 #. module: flousflow_accounting
+#. odoo-javascript
+#: code:addons/flousflow_accounting/static/src/legacy/accounting_pdf_reports/partner_ledger/partner_ledger.js:0
 #: model:ir.model.fields,field_description:flousflow_accounting.field_account_tax_closing_wizard__journal_id
 msgid "Journal"
 msgstr "دفتر اليومية"
@@ -2392,6 +2394,7 @@ msgstr "الشريك"
 #: model:ir.actions.act_window,name:flousflow_accounting.apr__action_account_partner_ledger_menu
 #: model:ir.actions.report,name:flousflow_accounting.apr__action_report_partnerledger
 #: model:ir.ui.menu,name:flousflow_accounting.apr__menu_partner_ledger
+#: model:ir.actions.client,name:flousflow_accounting.apr__action_interactive_partner_ledger
 #: model_terms:ir.ui.view,arch_db:flousflow_accounting.apr__report_partnerledger
 msgid "Partner Ledger"
 msgstr "دفتر أستاذ الشركاء"
@@ -16405,6 +16408,63 @@ msgid "Grand Total"
 msgstr "الإجمالي العام"
 
 #. module: flousflow_accounting
+#. odoo-javascript
+#: code:addons/flousflow_accounting/static/src/legacy/accounting_pdf_reports/partner_ledger/partner_ledger.js:0
+#: code:addons/flousflow_accounting/static/src/legacy/accounting_pdf_reports/partner_ledger/partner_ledger.xml:0
+msgid "All Sales Teams"
+msgstr "كل فرق المبيعات"
+
+#. module: flousflow_accounting
+#. odoo-javascript
+#: code:addons/flousflow_accounting/static/src/legacy/accounting_pdf_reports/partner_ledger/partner_ledger.js:0
+#: code:addons/flousflow_accounting/static/src/legacy/accounting_pdf_reports/partner_ledger/partner_ledger.xml:0
+msgid "No Sales Team"
+msgstr "بدون فريق مبيعات"
+
+#. module: flousflow_accounting
+#. odoo-javascript
+#: code:addons/flousflow_accounting/static/src/legacy/accounting_pdf_reports/partner_ledger/partner_ledger.js:0
+#: code:addons/flousflow_accounting/static/src/legacy/accounting_pdf_reports/partner_ledger/partner_ledger.xml:0
+msgid "In units"
+msgstr "بالوحدات"
+
+#. module: flousflow_accounting
+#. odoo-javascript
+#: code:addons/flousflow_accounting/static/src/legacy/accounting_pdf_reports/partner_ledger/partner_ledger.js:0
+#: code:addons/flousflow_accounting/static/src/legacy/accounting_pdf_reports/partner_ledger/partner_ledger.xml:0
+msgid "In thousands"
+msgstr "بالآلاف"
+
+#. module: flousflow_accounting
+#. odoo-javascript
+#: code:addons/flousflow_accounting/static/src/legacy/accounting_pdf_reports/partner_ledger/partner_ledger.js:0
+#: code:addons/flousflow_accounting/static/src/legacy/accounting_pdf_reports/partner_ledger/partner_ledger.xml:0
+msgid "In millions"
+msgstr "بالملايين"
+
+#. module: flousflow_accounting
+#. odoo-javascript
+#: code:addons/flousflow_accounting/static/src/legacy/accounting_pdf_reports/partner_ledger/partner_ledger.js:0
+#: code:addons/flousflow_accounting/static/src/legacy/accounting_pdf_reports/partner_ledger/partner_ledger.xml:0
+msgid "Next period"
+msgstr "الفترة التالية"
+
+#. module: flousflow_accounting
+#. odoo-javascript
+#: code:addons/flousflow_accounting/static/src/legacy/accounting_pdf_reports/partner_ledger/partner_ledger.js:0
+#: code:addons/flousflow_accounting/static/src/legacy/accounting_pdf_reports/partner_ledger/partner_ledger.xml:0
+msgid "Invalid sales team selection."
+msgstr "اختيار فريق المبيعات غير صالح."
+
+#. module: flousflow_accounting
+#. odoo-javascript
+#: code:addons/flousflow_accounting/static/src/legacy/accounting_pdf_reports/partner_ledger/partner_ledger.js:0
+#: code:addons/flousflow_accounting/static/src/legacy/accounting_pdf_reports/partner_ledger/partner_ledger.xml:0
+msgid "The selected sales team is unavailable."
+msgstr "فريق المبيعات المحدد غير متاح."
+
+
+#. module: flousflow_accounting
 #: model_terms:ir.ui.view,arch_db:flousflow_accounting.journal_entry_search_amount_description
 msgid "Entry Total"
 msgstr "إجمالي القيد"
@@ -16480,96 +16540,40 @@ msgstr "عدد الفترات"
 #: code:addons/flousflow_accounting/static/src/legacy/accounting_pdf_reports/trial_balance/trial_balance.xml:0
 msgid "Ending Balance"
 msgstr "الرصيد النهائي"
+#. module: flousflow_accounting
+#. odoo-javascript
+#: code:addons/flousflow_accounting/static/src/legacy/accounting_pdf_reports/partner_ledger/partner_ledger.js:0
+#: model:ir.actions.client,name:flousflow_accounting.apr__action_interactive_partner_ledger
+#: model:ir.ui.menu,name:flousflow_accounting.apr__menu_partner_ledger
+msgid "Partner General Ledger"
+msgstr "دفتر الأستاذ العام للشركاء"
 
 #. module: flousflow_accounting
 #. odoo-javascript
-#: code:addons/flousflow_accounting/static/src/legacy/accounting_pdf_reports/trial_balance/trial_balance.xml:0
-msgid "In units"
-msgstr "بالوحدات"
+#: code:addons/flousflow_accounting/static/src/legacy/accounting_pdf_reports/partner_ledger/partner_ledger.js:0
+msgid "Currency Amount"
+msgstr "عملة المبلغ"
 
 #. module: flousflow_accounting
 #. odoo-javascript
-#: code:addons/flousflow_accounting/static/src/legacy/accounting_pdf_reports/trial_balance/trial_balance.xml:0
-msgid "In thousands"
-msgstr "بالآلاف"
+#: code:addons/flousflow_accounting/static/src/legacy/accounting_pdf_reports/partner_ledger/partner_ledger.js:0
+msgid "Total Partner Ledger"
+msgstr "الإجمالي دفتر الأستاذ العام للشركاء"
 
 #. module: flousflow_accounting
 #. odoo-javascript
-#: code:addons/flousflow_accounting/static/src/legacy/accounting_pdf_reports/trial_balance/trial_balance.xml:0
-msgid "In millions"
-msgstr "بالملايين"
+#: code:addons/flousflow_accounting/static/src/legacy/accounting_pdf_reports/partner_ledger/partner_ledger.js:0
+msgid "Matching Number"
+msgstr "مطابقة"
 
 #. module: flousflow_accounting
 #. odoo-javascript
-#: code:addons/flousflow_accounting/static/src/app/pos_credit_restriction/credit_preflight.js:0
-msgid "Customer required"
-msgstr "العميل مطلوب"
+#: code:addons/flousflow_accounting/static/src/legacy/accounting_pdf_reports/partner_ledger/partner_ledger.js:0
+msgid "Account: %s"
+msgstr "الحساب: %s"
 
 #. module: flousflow_accounting
 #. odoo-javascript
-#: code:addons/flousflow_accounting/static/src/app/pos_credit_restriction/credit_preflight.js:0
-msgid "Select a customer before using Customer Account."
-msgstr "اختر العميل قبل استخدام الدفع الآجل."
-
-#. module: flousflow_accounting
-#. odoo-javascript
-#: code:addons/flousflow_accounting/static/src/app/pos_credit_restriction/credit_preflight.js:0
-msgid "Credit check unavailable"
-msgstr "تعذر التحقق من حد الائتمان"
-
-#. module: flousflow_accounting
-#. odoo-javascript
-#: code:addons/flousflow_accounting/static/src/app/pos_credit_restriction/credit_preflight.js:0
-msgid "Connect to the server to verify Customer Account credit before continuing."
-msgstr "اتصل بالخادم للتحقق من حد الائتمان قبل متابعة الدفع الآجل."
-
-#. module: flousflow_accounting
-#. odoo-javascript
-#: code:addons/flousflow_accounting/static/src/app/pos_credit_restriction/credit_preflight.js:0
-msgid "Customer credit limit"
-msgstr "حد ائتمان العميل"
-
-#. module: flousflow_accounting
-#. odoo-python
-#: code:addons/flousflow_accounting/legacy/om_account_accountant/models/pos_credit_restriction.py:0
-msgid "Point of Sale access is required."
-msgstr "يلزم الحصول على صلاحية نقطة البيع."
-
-#. module: flousflow_accounting
-#. odoo-python
-#: code:addons/flousflow_accounting/legacy/om_account_accountant/models/pos_credit_restriction.py:0
-msgid "The point of sale session is unavailable."
-msgstr "جلسة نقطة البيع غير متاحة."
-
-#. module: flousflow_accounting
-#. odoo-python
-#: code:addons/flousflow_accounting/legacy/om_account_accountant/models/pos_credit_restriction.py:0
-msgid "The point of sale belongs to another company."
-msgstr "نقطة البيع تابعة لشركة أخرى."
-
-#. module: flousflow_accounting
-#. odoo-python
-#: code:addons/flousflow_accounting/legacy/om_account_accountant/models/pos_credit_restriction.py:0
-msgid "Select a valid customer first."
-msgstr "اختر عميلًا صالحًا أولًا."
-
-#. module: flousflow_accounting
-#: model:res.groups.privilege,name:flousflow_accounting.res_groups_privilege_sales_credit_override
-msgid "Sales Credit Control"
-msgstr "التحكم في ائتمان المبيعات"
-
-#. module: flousflow_accounting
-#: model:res.groups,name:flousflow_accounting.group_sales_customer_credit_limit_override
-msgid "Allow Sales Customer Credit Limit Override"
-msgstr "السماح بتجاوز حد ائتمان العميل في المبيعات"
-
-#. module: flousflow_accounting
-#: model:res.groups,comment:flousflow_accounting.group_sales_customer_credit_limit_override
-msgid "Allow sales orders and Point of Sale customer account payments above the customer credit limit. Each override is logged on the order."
-msgstr "يسمح بتجاوز حد ائتمان العميل في أوامر البيع والدفع الآجل بنقاط البيع، ويسجل كل تجاوز على الطلب."
-
-#. module: flousflow_accounting
-#: code:addons/flousflow_accounting/legacy/om_account_accountant/models/pos_credit_restriction.py:0
-#, python-format
-msgid "POS credit limit override used by %(user)s.\n%(message)s"
-msgstr "تم تجاوز حد الائتمان في نقطة البيع بواسطة %(user)s.\n%(message)s"
+#: code:addons/flousflow_accounting/static/src/legacy/accounting_pdf_reports/partner_ledger/partner_ledger.js:0
+msgid "In %s"
+msgstr "في %s"
