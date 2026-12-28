@@ -17,17 +17,9 @@
                 <filter name="state_canceled_payment" string="ملغى"
                         domain="[('state', '=', 'canceled')]"/>
             </xpath>
-            <xpath expr="//filter[@name='groupby_date']" position="replace">
-                <filter name="groupby_payment_day" string="تاريخ الدفع - يوم"
-                        context="{'group_by': 'date:day'}"/>
-                <filter name="groupby_payment_week" string="تاريخ الدفع - أسبوع"
-                        context="{'group_by': 'date:week'}"/>
-                <filter name="groupby_date" string="تاريخ الدفع - شهر"
-                        context="{'group_by': 'date:month'}"/>
-                <filter name="groupby_payment_quarter" string="تاريخ الدفع - ربع سنة"
-                        context="{'group_by': 'date:quarter'}"/>
-                <filter name="groupby_payment_year" string="تاريخ الدفع - سنة"
-                        context="{'group_by': 'date:year'}"/>
+            <xpath expr="//filter[@name='groupby_date']" position="attributes">
+                <attribute name="string">تاريخ الدفع</attribute>
+                <attribute name="context">{'group_by': 'date'}</attribute>
             </xpath>
         </field>
     </record>
