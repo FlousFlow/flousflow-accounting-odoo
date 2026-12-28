@@ -18,6 +18,7 @@
         </field>
     </record>
     <record id="view_book_transfer_search" model="ir.ui.view">
+        <field name="priority">100</field>
         <field name="name">account.payment.internal.transfer.search</field>
         <field name="model">account.payment</field>
         <field name="arch" type="xml">
