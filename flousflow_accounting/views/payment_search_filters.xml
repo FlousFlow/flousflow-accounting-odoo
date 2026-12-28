@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_payment_search_reporting_filters" model="ir.ui.view">
+        <field name="name">account.payment.search.reporting.filters</field>
+        <field name="model">account.payment</field>
+        <field name="inherit_id" ref="account.view_account_payment_search"/>
+        <field name="arch" type="xml">
+            <xpath expr="//filter[@name='state_paid']" position="before">
+                <filter name="posted_move" string="القيود المرحلة"
+                        domain="[('move_id.state', '=', 'posted')]"/>
+                <filter name="draft_move" string="القيود المسودة"
+                        domain="[('move_id.state', '=', 'draft')]"/>
+            </xpath>
+            <xpath expr="//filter[@name='state_paid']" position="after">
+                <filter name="state_reconciled_payment" string="مسوّى"
+                        domain="[('state', '=', 'reconciled')]"/>
+                <filter name="state_canceled_payment" string="ملغى"
+                        domain="[('state', '=', 'canceled')]"/>
+            </xpath>
+            <xpath expr="//filter[@name='groupby_date']" position="replace">
+                <filter name="groupby_payment_day" string="تاريخ الدفع - يوم"
+                        context="{'group_by': 'date:day'}"/>
+                <filter name="groupby_payment_week" string="تاريخ الدفع - أسبوع"
+                        context="{'group_by': 'date:week'}"/>
+                <filter name="groupby_date" string="تاريخ الدفع - شهر"
+                        context="{'group_by': 'date:month'}"/>
+                <filter name="groupby_payment_quarter" string="تاريخ الدفع - ربع سنة"
+                        context="{'group_by': 'date:quarter'}"/>
+                <filter name="groupby_payment_year" string="تاريخ الدفع - سنة"
+                        context="{'group_by': 'date:year'}"/>
+            </xpath>
+        </field>
+    </record>
+    <record id="account.action_account_payments" model="ir.actions.act_window">
+        <field name="search_view_id" ref="account.view_account_payment_search"/>
+    </record>
+</odoo>
