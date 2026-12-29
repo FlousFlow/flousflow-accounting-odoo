@@ -3,26 +3,32 @@
     <t t-name="flousflow_accounting.apr__GeneralLedger">
         <div class="o_action ff_general_ledger">
             <div class="ff_gl_toolbar">
-                <button class="btn btn-primary" t-on-click="this.printReport">Print</button>
+                <div class="ff_gl_title">
+                    <button class="btn btn-primary" t-on-click="this.printReport">Print</button>
+                    <h2>General Ledger</h2>
                 <div class="dropdown ff_gl_settings">
                     <button class="btn btn-outline-secondary" type="button" title="Report options"
                             t-att-aria-expanded="this.state.settingsOpen"
                             t-on-click="() => this.state.settingsOpen = !this.state.settingsOpen">
-                        <i class="fa fa-cog"/>
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M19.14 12.94a7.7 7.7 0 0 0 0-1.88l2.03-1.58-1.92-3.32-2.4.97a7.2 7.2 0 0 0-1.63-.94L14.86 3h-3.72l-.36 3.19c-.58.23-1.13.55-1.63.94l-2.4-.97-1.92 3.32 2.03 1.58a7.7 7.7 0 0 0 0 1.88l-2.03 1.58 1.92 3.32 2.4-.97c.5.39 1.05.71 1.63.94l.36 3.19h3.72l.36-3.19c.58-.23 1.13-.55 1.63-.94l2.4.97 1.92-3.32-2.03-1.58ZM13 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7Z"/></svg>
                     </button>
                     <div t-if="this.state.settingsOpen" class="dropdown-menu show">
                         <button class="dropdown-item" t-on-click="() => this.exportReport('xlsx')">XLSX</button>
                         <button class="dropdown-item" t-on-click="() => this.exportReport('csv')">CSV</button>
                     </div>
                 </div>
+                </div>
                 <div class="ff_gl_filters">
-                    <input class="form-control" type="search" placeholder="Search accounts"
-                           t-att-value="this.state.search"
-                           t-on-input="(ev) => this.state.search = ev.target.value"/>
+                    <div class="ff_gl_search">
+                        <svg class="ff_gl_search_icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5"/></svg>
+                        <input class="form-control" type="search" placeholder="Search accounts"
+                               t-att-value="this.state.search"
+                               t-on-input="(ev) => this.state.search = ev.target.value"/>
+                    </div>
                     <div class="dropdown ff_gl_period_picker">
                         <button class="btn btn-outline-secondary dropdown-toggle" type="button"
                                 t-on-click="() => this.togglePeriodPicker()">
-                            <i class="fa fa-calendar me-1"/><t t-out="this.periodLabel"/>
+                            <svg class="me-1" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4m8-4v4"/></svg><t t-out="this.periodLabel"/>
                         </button>
                         <div t-if="this.state.periodPickerOpen" class="dropdown-menu show p-2 ff_gl_period_menu">
                             <t t-foreach="['month', 'quarter', 'fiscal_year']" t-as="periodType" t-key="periodType">
@@ -61,12 +67,9 @@
                             </div>
                         </div>
                     </div>
-                    <button class="btn btn-outline-secondary" t-on-click="this.applyFilters" title="Apply filters">
-                        <i class="fa fa-refresh"/>
-                    </button>
                     <div class="dropdown">
                         <button class="btn btn-outline-secondary dropdown-toggle" data-bs-toggle="dropdown">
-                            <i class="fa fa-sliders"/> <t t-if="this.state.targetMove === 'all'">Draft Entries</t>
+                            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h18M8 3v6m8 0v6m-6 0v6"/></svg> <t t-if="this.state.targetMove === 'all'">Draft Entries</t>
                             <t t-else="">Posted Entries</t>, <t t-if="this.state.cashBasis">Cash Basis</t>
                             <t t-else="">Accrual Basis</t>
                         </button>
@@ -98,56 +101,63 @@
                 </div>
             </div>
             <div class="o_content">
-                <div class="ff_gl_report_header">
-                    <h2>General Ledger</h2>
-                    <span t-out="this.state.companyName"/>
-                </div>
                 <div t-if="this.state.draftCount and this.state.targetMove === 'posted' and !this.state.dismissedDraftWarning"
                      class="alert alert-info d-flex align-items-center justify-content-between" role="status">
-                    <span>There are <a href="#" t-on-click.prevent="() => this.openJournalItems(false, true)"><t t-out="this.state.draftCount"/> unposted Journal Entries</a> prior to or included in this period.</span>
+                    <a href="#" t-on-click.prevent="() => this.openJournalItems(false, true)" t-out="this.draftWarning"/>
                     <button class="btn-close" aria-label="Close" t-on-click="() => this.state.dismissedDraftWarning = true"/>
                 </div>
                 <div t-if="this.state.loading" class="text-center p-5"><i class="fa fa-spinner fa-spin me-2"/>Loading…</div>
                 <div t-else="" class="ff_gl_table_wrap">
-                    <table class="table table-hover ff_gl_table">
+                    <table class="table ff_gl_table" t-att-dir="this.isRtl ? 'rtl' : 'ltr'" t-att-style="this.isRtl ? 'direction:rtl' : 'direction:ltr'">
+                        <colgroup>
+                            <col class="ff_gl_col_name"/><col class="ff_gl_col_date"/>
+                            <col class="ff_gl_col_partner"/><col class="ff_gl_col_currency"/>
+                            <col class="ff_gl_col_amount"/><col class="ff_gl_col_amount"/>
+                            <col class="ff_gl_col_amount"/>
+                        </colgroup>
                         <thead><tr>
-                            <th>Date</th><th>Partner</th><th>Currency</th>
-                            <th class="text-end">Debit</th><th class="text-end">Credit</th><th class="text-end">Balance</th>
+                            <th><span class="ff_gl_compact_label">Account</span></th><th>Date</th><th>Partner</th><th>Currency</th>
+                            <th class="text-end">Debit</th><th class="text-end">Credit</th>
+                            <th class="text-end">Balance</th>
                         </tr></thead>
                         <tbody>
-                            <tr t-if="!this.visibleLines.length"><td colspan="6" class="text-center text-muted py-5">No data found</td></tr>
+                            <tr t-if="!this.visibleLines.length"><td colspan="7" class="text-center text-muted py-3">No data found</td></tr>
                             <t t-foreach="this.visibleLines" t-as="line" t-key="line.account_id">
                                 <tr class="ff_gl_account_row">
-                                    <td colspan="3">
-                                        <button class="btn btn-link p-0 me-2 ff_gl_fold"
-                                                t-on-click="() => this.toggleAccount(line)">
-                                            <i t-att-class="this.state.expandedIds.includes(line.account_id) ? 'fa fa-chevron-down' : 'fa fa-chevron-right'"/>
+                                    <td colspan="4">
+                                        <button class="ff_gl_account_name" t-on-click="() => this.toggleAccount(line)">
+                                            <span t-att-class="'ff_gl_fold ' + (this.state.expandedIds.includes(line.account_id) ? 'is-open' : '')" aria-hidden="true"/>
+                                            <t t-out="line.code"/> <t t-out="line.name"/>
                                         </button>
-                                        <span class="fw-semibold"><t t-out="line.code"/> <t t-out="line.name"/></span>
-                                        <button class="btn btn-sm btn-outline-secondary ms-3"
+                                        <button class="btn btn-sm btn-outline-secondary ff_gl_journal_link"
                                                 t-on-click="() => this.openJournalItems(line.account_id)">Journal Items</button>
                                     </td>
-                                    <td class="text-end"><button class="btn btn-link p-0" t-on-click="() => this.openJournalItems(line.account_id)" t-out="this.formatAmount(line.debit)"/></td>
-                                    <td class="text-end"><button class="btn btn-link p-0" t-on-click="() => this.openJournalItems(line.account_id)" t-out="this.formatAmount(line.credit)"/></td>
-                                    <td class="text-end fw-semibold"><button class="btn btn-link p-0 fw-semibold" t-on-click="() => this.openJournalItems(line.account_id)" t-out="this.formatAmount(line.balance)"/></td>
+                                    <td class="text-end"><span class="ff_gl_compact_label">Debit</span><button class="btn btn-link p-0" t-on-click="() => this.openJournalItems(line.account_id)" t-out="this.formatAmount(line.debit)"/></td>
+                                    <td class="text-end"><span class="ff_gl_compact_label">Credit</span><button class="btn btn-link p-0" t-on-click="() => this.openJournalItems(line.account_id)" t-out="this.formatAmount(line.credit)"/></td>
+                                    <td t-att-class="'text-end ' + (line.balance &lt; 0 ? 'text-danger' : '')"><span class="ff_gl_compact_label">Balance</span><button class="btn btn-link p-0" t-on-click="() => this.openJournalItems(line.account_id)" t-out="this.formatAmount(line.balance)"/></td>
                                 </tr>
-                                <t t-if="this.state.expandedIds.includes(line.account_id) and line.move_lines"
-                                   t-foreach="line.move_lines || []" t-as="moveLine" t-key="moveLine.id + '-' + moveLine.date">
-                                    <tr class="ff_gl_move_row">
-                                        <td><t t-out="this.formatDate(moveLine.date)"/></td>
-                                        <td><span t-if="moveLine.move_name" class="text-muted me-1" t-out="moveLine.move_name"/><t t-out="moveLine.partner_name or moveLine.label"/></td>
-                                        <td><t t-out="moveLine.currency_code"/></td>
-                                        <td class="text-end"><t t-out="this.formatAmount(moveLine.debit)"/></td>
-                                        <td class="text-end"><t t-out="this.formatAmount(moveLine.credit)"/></td>
-                                        <td class="text-end"><t t-out="this.formatAmount(moveLine.balance)"/></td>
+                                <t t-if="this.state.expandedIds.includes(line.account_id) and line.move_lines">
+                                    <tr t-foreach="line.move_lines" t-as="moveLine" t-key="moveLine.id + '-' + moveLine.date" class="ff_gl_move_row">
+                                        <td class="ff_gl_move_label" t-att-title="this.moveLabel(moveLine)" t-out="this.moveLabel(moveLine)"/>
+                                        <td><span class="ff_gl_compact_label">Date</span><span t-out="this.formatDate(moveLine.date)"/></td>
+                                        <td><span class="ff_gl_compact_label">Partner</span><span t-out="moveLine.partner_name"/></td>
+                                        <td><span class="ff_gl_compact_label">Currency</span><span t-out="moveLine.currency_code"/></td>
+                                        <td class="text-end"><span class="ff_gl_compact_label">Debit</span><span t-out="this.formatAmount(moveLine.debit)"/></td><td class="text-end"><span class="ff_gl_compact_label">Credit</span><span t-out="this.formatAmount(moveLine.credit)"/></td>
+                                        <td t-att-class="'text-end ' + (moveLine.balance &lt; 0 ? 'text-danger' : '')"><span class="ff_gl_compact_label">Balance</span><span t-out="this.formatAmount(moveLine.balance)"/></td>
+                                    </tr>
+                                    <tr class="ff_gl_subtotal_row">
+                                        <td colspan="4"><t t-out="this.accountTotalLabel(line)"/></td>
+                                        <td class="text-end"><span class="ff_gl_compact_label">Debit</span><span t-out="this.formatAmount(line.debit)"/></td>
+                                        <td class="text-end"><span class="ff_gl_compact_label">Credit</span><span t-out="this.formatAmount(line.credit)"/></td>
+                                        <td t-att-class="'text-end ' + (line.balance &lt; 0 ? 'text-danger' : '')"><span class="ff_gl_compact_label">Balance</span><span t-out="this.formatAmount(line.balance)"/></td>
                                     </tr>
                                 </t>
                             </t>
                             <tr class="ff_gl_total_row">
-                                <td colspan="3">Total General Ledger</td>
-                                <td class="text-end"><t t-out="this.formatAmount(this.totals.debit)"/></td>
-                                <td class="text-end"><t t-out="this.formatAmount(this.totals.credit)"/></td>
-                                <td class="text-end"><t t-out="this.formatAmount(this.totals.balance)"/></td>
+                                <td colspan="4" t-out="this.reportTotalLabel"/>
+                                <td class="text-end"><span class="ff_gl_compact_label">Debit</span><span t-out="this.formatAmount(this.totals.debit)"/></td>
+                                <td class="text-end"><span class="ff_gl_compact_label">Credit</span><span t-out="this.formatAmount(this.totals.credit)"/></td>
+                                <td class="text-end"><span class="ff_gl_compact_label">Balance</span><span t-out="this.formatAmount(this.totals.balance)"/></td>
                             </tr>
                         </tbody>
                     </table>

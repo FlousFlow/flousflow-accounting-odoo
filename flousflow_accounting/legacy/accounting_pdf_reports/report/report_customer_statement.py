@@ -174,6 +174,14 @@ class ReportCustomerStatement(models.AbstractModel):
                 'currency_symbol': currency.symbol,
             })
 
+        # Each partner starts with its own opening balance. Keep the signed
+        # movement amount unchanged for other consumers of this report.
+        for lines in grouped.values():
+            running_balance = 0.0
+            for line in lines:
+                running_balance += line['amount']
+                line['running_balance'] = running_balance
+
         partners = self.env['res.partner'].browse(set(grouped) | set(opening_balances))
         partners = partners.sorted(lambda partner: (partner.name or '').casefold())
         draft_count = 0

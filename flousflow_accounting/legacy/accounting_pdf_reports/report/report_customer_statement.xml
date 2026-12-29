@@ -188,7 +188,7 @@
                                         <th t-out="'التاريخ' if arabic else 'Date'"/><th t-out="'المستند' if arabic else 'Document'"/><th t-out="'الرقم المرجعي' if arabic else 'Reference'"/>
                                         <th t-out="'تاريخ الاستحقاق' if arabic else 'Due Date'"/>
                                         <th class="text-end" t-out="'المدين' if arabic else 'Debit'"/><th class="text-end" t-out="'الدائن' if arabic else 'Credit'"/>
-                                        <th class="text-end" t-out="'المبلغ' if arabic else 'Amount'"/>
+                                        <th class="text-end" t-out="'الرصيد الجاري' if arabic else 'Running Balance'"/>
                                     </tr>
                                 </thead>
                                 <tbody>
@@ -199,7 +199,7 @@
                                         <td class="o_om_date"><span t-if="line['date_maturity']" t-out="line['date_maturity']" t-options="{'widget': 'date'}"/></td>
                                         <td class="text-end"><span t-out="line['debit']" t-options="{'widget': 'monetary', 'display_currency': currency}"/></td>
                                         <td class="text-end"><span t-out="line['credit']" t-options="{'widget': 'monetary', 'display_currency': currency}"/></td>
-                                        <td class="text-end"><span t-out="line['amount']" t-options="{'widget': 'monetary', 'display_currency': currency}"/></td>
+                                        <td class="text-end"><span t-out="line['running_balance']" t-options="{'widget': 'monetary', 'display_currency': currency}"/></td>
                                     </tr>
                                 </tbody>
                                 <tbody>

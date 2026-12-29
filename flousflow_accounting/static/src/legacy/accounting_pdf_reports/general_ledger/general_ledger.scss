@@ -1,130 +1,317 @@
 .ff_general_ledger {
+    container: ff-ledger / inline-size;
     min-width: 0;
+    width: 100%;
     color: var(--o-main-text-color, inherit);
-    background: var(--o-view-background-color, transparent);
-    .ff_gl_toolbar {
-        display: flex;
-        flex-wrap: wrap;
-        align-items: center;
-        justify-content: space-between;
-        gap: 1rem;
-        padding: 0.75rem 1.5rem;
-        border-bottom: 1px solid var(--border-color, #dee2e6);
-        background: var(--o-view-background-color, transparent);
-    }
 
-    .ff_gl_filters {
+    .ff_gl_toolbar, .ff_gl_title, .ff_gl_filters {
         display: flex;
         align-items: center;
         flex-wrap: wrap;
-        gap: 0.5rem;
-        flex: 1 1 36rem;
-        width: auto;
         min-width: 0;
+        gap: .5rem;
     }
-
-    .ff_gl_filters > .form-control:first-child {
-        width: 18rem;
-        max-width: 28vw;
+    .ff_gl_toolbar {
+        flex-direction: column;
+        align-items: flex-start;
+        padding: .65rem 1rem;
     }
-
-    .ff_gl_period_picker > button { min-width: 10.5rem; }
+    .ff_gl_title h2 { margin: 0; font-size: 1.25rem; font-weight: 600; }
+    .ff_gl_settings > button {
+        border: 0;
+        padding: .2rem;
+        background: transparent;
+        color: inherit;
+        display: flex;
+    }
+    .ff_gl_search {
+        position: relative;
+        width: 15rem;
+        max-width: 100%;
+        .ff_gl_search_icon {
+            position: absolute;
+            inset-inline-start: .65rem;
+            top: 50%;
+            transform: translateY(-50%);
+            pointer-events: none;
+        }
+        .form-control { width: 100%; padding-inline-start: 2rem; }
+    }
+    .ff_gl_period_picker > button { min-width: 9rem; }
     .ff_gl_period_menu { min-width: 21rem; }
     .ff_gl_period_option > .dropdown-item { min-width: 7rem; }
     .ff_gl_period_option > span { flex: 1; text-align: center; }
+    .ff_gl_filter_menu { min-width: 17rem; }
+    .ff_gl_scale { width: auto; max-width: 100%; }
 
-    .ff_gl_scale {
-        width: 7rem;
-    }
-
-    .ff_gl_filter_menu {
-        min-width: 17rem;
-    }
-
-    .ff_gl_report_header {
-        display: flex;
-        align-items: baseline;
-        justify-content: space-between;
-        max-width: 78rem;
-        margin: 1.5rem auto 1rem;
-
-        h2 {
-            margin: 0;
-            font-size: 1.35rem;
-        }
-    }
-
+    .o_content { padding: 0; min-width: 0; }
     .alert-info {
-        max-width: 78rem;
-        margin: 0 auto 1rem;
-        background-color: #d0edf2;
-        border-color: #d0edf2;
+        position: relative;
+        margin: .25rem 0 1rem;
+        padding: 1rem 3rem;
+        min-height: 3.25rem;
+        border: 0;
+        border-radius: 0;
+        background: #cde7eb;
+        justify-content: center !important;
+        text-align: center;
+        a { color: inherit; text-decoration: none; overflow-wrap: anywhere; }
+        a:hover { text-decoration: underline; }
+        .btn-close { position: absolute; inset-inline-end: 1rem; }
     }
-
-    .ff_gl_table_wrap {
-        width: calc(100% - 2rem);
-        max-width: 78rem;
-        min-width: 0;
-        margin: 0 auto;
-        padding: 1rem 1.5rem;
-        background: var(--o-view-background-color, #fff);
-        border: 1px solid #dee2e6;
-        border-radius: 0.25rem;
-        overflow-x: auto;
-        overscroll-behavior-inline: contain;
-    }
-
+    .ff_gl_table_wrap { width: 100%; min-width: 0; padding: 1rem .5rem; overflow-x: auto; }
+    .ff_gl_compact_label { display: none; }
     .ff_gl_table {
-        min-width: 64rem;
+        width: 100%;
+        table-layout: auto;
         margin: 0;
-
-        th {
-            font-weight: 600;
-            white-space: nowrap;
+        --bs-table-bg: transparent;
+        --bs-table-border-color: var(--border-color, #dee2e6);
+        th, td {
+            padding: .35rem .55rem;
+            vertical-align: middle;
+            border-top: 0;
+            border-bottom: 1px solid var(--border-color, #dee2e6);
+            font-size: .875rem;
+            text-align: start !important;
+            overflow-wrap: anywhere;
         }
-
-        .ff_gl_account_row td {
-            border-top: 1px solid #dce0e4;
-            background-color: transparent;
+        th { font-weight: 500; }
+        .text-end { text-align: end !important; font-variant-numeric: tabular-nums; }
+        .btn-link {
+            color: inherit;
+            font-size: inherit;
+            text-decoration: none;
+            &:hover, &:focus { color: #00858a; text-decoration: underline; }
         }
-
-        .ff_gl_move_row td {
-            color: #555b61;
-            background-color: var(--o-gray-100, rgba(127,127,127,.06));
+        .ff_gl_account_name {
+            background: none;
+            border: 0;
+            padding: 0;
+            color: inherit;
+            text-align: start;
+            font: inherit;
+            font-weight: 500;
+            cursor: pointer;
+            max-width: 100%;
+            overflow-wrap: anywhere;
         }
-
-        .ff_gl_total_row td {
-            border-top: 2px solid #87909a;
-            font-weight: 700;
+        .ff_gl_fold {
+            display: inline-block;
+            width: 0;
+            height: 0;
+            border-top: .22rem solid transparent;
+            border-bottom: .22rem solid transparent;
+            border-inline-start: .3rem solid #aab4c0;
+            vertical-align: middle;
+            margin-inline-end: .35rem;
         }
-
-        td.text-end,
-        th.text-end {
-            min-width: 8.5rem;
-            white-space: nowrap;
+        .ff_gl_fold.is-open {
+            border: 0;
+            border-inline-start: .22rem solid transparent;
+            border-inline-end: .22rem solid transparent;
+            border-top: .3rem solid #aab4c0;
         }
-    }
-
-    .ff_gl_fold {
-        color: #69737d;
+        .ff_gl_journal_link {
+            margin-inline-start: .4rem;
+            padding: .05rem .3rem;
+            font-size: .75rem;
+            opacity: 0;
+            color: #00858a;
+        }
+        .ff_gl_account_row:hover .ff_gl_journal_link,
+        .ff_gl_journal_link:focus { opacity: 1; }
+        .ff_gl_subtotal_row td, .ff_gl_total_row td { font-weight: 700; }
     }
 }
 
-@media (max-width: 1100px) {
-    .ff_general_ledger .ff_gl_toolbar { padding: .75rem 1rem; }
-    .ff_general_ledger .ff_gl_filters { flex: 1 1 100%; }
-    .ff_general_ledger .ff_gl_report_header,
-    .ff_general_ledger .alert-info,
-    .ff_general_ledger .ff_gl_table_wrap { width: calc(100% - 1.5rem); }
-    .ff_general_ledger .ff_gl_table_wrap { padding: .75rem; }
+.o_rtl .ff_general_ledger { direction: rtl; }
+
+/* Keep amounts together in wide reports. Use the available report width,
+   including when Odoo's side panels reduce it. */
+@container ff-ledger (max-width: 1100px) {
+    .ff_general_ledger .ff_gl_table {
+        display: block;
+        table-layout: auto;
+        colgroup { display: none; }
+        thead, tbody { display: block; }
+        tr { display: grid; }
+        th, td { display: block; min-width: 0; border: 0; padding: .4rem .5rem; }
+        thead tr, .ff_gl_account_row, .ff_gl_subtotal_row, .ff_gl_total_row {
+            grid-template-columns: minmax(0, 2fr) repeat(3, minmax(0, 1fr));
+            border-bottom: 1px solid var(--border-color, #dee2e6);
+            align-items: center;
+        }
+        thead th:nth-child(2), thead th:nth-child(3), thead th:nth-child(4) { display: none; }
+        thead th:first-child .ff_gl_compact_label { display: inline; }
+        .ff_gl_account_row td:first-child,
+        .ff_gl_subtotal_row td:first-child,
+        .ff_gl_total_row td:first-child { grid-column: auto; }
+        .ff_gl_move_row {
+            grid-template-columns: repeat(6, minmax(0, 1fr));
+            border-bottom: 1px solid var(--border-color, #dee2e6);
+            background: rgba(127,127,127,.055);
+            td { grid-column: span 2; }
+            .ff_gl_move_label { grid-column: 1 / -1; font-weight: 500; }
+            .ff_gl_compact_label {
+                display: block;
+                font-size: .75rem;
+                color: var(--o-main-text-muted, #68737d);
+                font-weight: 400;
+            }
+        }
+        .text-end { overflow-wrap: anywhere; }
+        .text-end .btn-link { white-space: normal; overflow-wrap: anywhere; }
+    }
 }
 
-@media (max-width: 520px) {
-    .ff_general_ledger .ff_gl_toolbar { gap: .5rem; padding: .65rem .75rem; }
-    .ff_general_ledger .ff_gl_filters { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
-    .ff_general_ledger .ff_gl_filters > * { width: 100%; min-width: 0; max-width: 100%; }
-    .ff_general_ledger .ff_gl_filters > .form-control:first-child { grid-column: 1 / -1; width: 100%; max-width: 100%; }
-    .ff_general_ledger .ff_gl_period_picker > button { max-width: 100%; }
-    .ff_general_ledger .ff_gl_report_header { align-items: flex-start; gap: .5rem; font-size: .9rem; }
-    .ff_general_ledger .ff_gl_table_wrap { width: calc(100% - 1rem); padding: .5rem; }
+@container ff-ledger (max-width: 640px) {
+    .ff_general_ledger {
+        .ff_gl_toolbar { padding: .5rem; }
+        .ff_gl_filters { width: 100%; }
+        .ff_gl_search { width: 100%; }
+        .ff_gl_table_wrap { padding: .5rem; }
+        .ff_gl_table {
+            thead { display: none; }
+            .ff_gl_account_row, .ff_gl_subtotal_row, .ff_gl_total_row {
+                grid-template-columns: repeat(3, minmax(0, 1fr));
+                padding: .25rem 0;
+            }
+            .ff_gl_account_row td:first-child,
+            .ff_gl_subtotal_row td:first-child,
+            .ff_gl_total_row td:first-child { grid-column: 1 / -1; }
+            .text-end .ff_gl_compact_label {
+                display: block;
+                font-size: .75rem;
+                font-weight: 400;
+                color: var(--o-main-text-muted, #68737d);
+            }
+        }
+        .ff_gl_journal_link { opacity: 1 !important; }
+        .ff_gl_period_menu, .ff_gl_filter_menu, .ff_gl_settings .dropdown-menu {
+            min-width: 0; width: 90vw;
+            max-width: 90vw;
+        }
+        .ff_gl_period_option { flex-wrap: wrap; }
+    }
+}
+
+@container ff-ledger (max-width: 380px) {
+    .ff_general_ledger .ff_gl_table {
+        .ff_gl_account_row, .ff_gl_subtotal_row, .ff_gl_total_row, .ff_gl_move_row {
+            grid-template-columns: minmax(0, 1fr);
+            td, .ff_gl_move_label { grid-column: 1 / -1; }
+            .text-end { display: flex; justify-content: space-between; gap: .5rem; }
+        }
+        .text-end .ff_gl_compact_label { display: block; }
+    }
+}
+
+/* Phones show one account or journal line at a time, with readable labels. */
+@container ff-ledger (max-width: 640px) {
+    .ff_general_ledger {
+        .ff_gl_toolbar { padding: .75rem; gap: .75rem; }
+        .ff_gl_title h2 { font-size: 1.2rem; }
+        .ff_gl_filters {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            width: 100%;
+            gap: .5rem;
+            > * { min-width: 0; width: 100%; }
+            > .ff_gl_search { grid-column: 1 / -1; }
+            .btn, .form-select, .form-control {
+                min-height: 2.75rem;
+                font-size: 1rem;
+                max-width: 100%;
+                white-space: normal;
+            }
+            .ff_gl_period_picker > button { min-width: 0; }
+            .dropdown-menu {
+                min-width: 0;
+                width: 100%;
+                max-width: 100%;
+                inset-inline-start: 0;
+                padding: .5rem !important;
+            }
+            .ff_gl_period_option { flex-wrap: wrap; }
+            .ff_gl_period_option > .dropdown-item { min-width: 0; width: 100%; }
+            .ff_gl_period_option > span { min-width: 0; white-space: normal !important; }
+            .ff_gl_period_menu input { min-width: 0; }
+        }
+        .alert-info { font-size: 1rem; padding: .85rem 2.75rem; }
+        .ff_gl_table_wrap { padding: .5rem .75rem; overflow: visible; }
+        .ff_gl_table {
+            display: block;
+            width: 100%;
+            margin: 0;
+            thead, colgroup { display: none; }
+            tbody { display: block; }
+            .ff_gl_account_row, .ff_gl_move_row, .ff_gl_subtotal_row, .ff_gl_total_row {
+                display: grid;
+                grid-template-columns: minmax(0, 1fr);
+                align-items: stretch;
+                margin: 0 0 .75rem;
+                padding: .75rem;
+                border: 1px solid var(--border-color, #dee2e6);
+                border-radius: .5rem;
+                background: var(--o-view-background-color, #fff);
+            }
+            .ff_gl_move_row {
+                margin-inline-start: .25rem;
+                background: rgba(127,127,127,.06);
+                .ff_gl_move_label {
+                    grid-column: 1 / -1;
+                    font-size: 1rem;
+                    font-weight: 600;
+                    overflow: visible;
+                    white-space: normal;
+                    overflow-wrap: anywhere;
+                }
+                td:has(> span:last-child:empty) { display: none; }
+            }
+            tr td {
+                display: flex;
+                grid-column: 1 / -1;
+                align-items: baseline;
+                justify-content: space-between;
+                gap: .75rem;
+                padding: .4rem 0;
+                min-width: 0;
+                font-size: 1rem;
+                line-height: 1.5;
+                text-align: start !important;
+                overflow-wrap: anywhere;
+                border: 0;
+            }
+            .ff_gl_account_row td:first-child,
+            .ff_gl_subtotal_row td:first-child,
+            .ff_gl_total_row td:first-child,
+            .ff_gl_move_row td.ff_gl_move_label {
+                display: block;
+                padding: 0 0 .55rem;
+                margin-bottom: .35rem;
+                border-bottom: 1px solid var(--border-color, #dee2e6);
+                font-size: 1.05rem;
+                font-weight: 600;
+            }
+            .ff_gl_compact_label, .text-end .ff_gl_compact_label {
+                display: block;
+                color: var(--o-main-text-muted, #59636d);
+                font-size: .9rem;
+                font-weight: 500;
+                flex: 0 0 auto;
+            }
+            .text-end > span:not(.ff_gl_compact_label),
+            .text-end .btn-link {
+                font-size: 1rem;
+                font-weight: 600;
+                font-variant-numeric: tabular-nums;
+                white-space: normal;
+                unicode-bidi: isolate;
+                text-align: end;
+            }
+            .ff_gl_account_name { font-size: 1.05rem; line-height: 1.5; }
+            .ff_gl_journal_link { opacity: 1; font-size: .9rem; min-height: 2rem; }
+        }
+    }
 }

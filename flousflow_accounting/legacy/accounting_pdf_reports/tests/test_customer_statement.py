@@ -106,6 +106,10 @@ class TestInteractiveCustomerStatement(AccountTestInvoicingCommon):
         self.assertAlmostEqual(partner['debit'], 180.0)
         self.assertAlmostEqual(partner['credit'], 30.0)
         self.assertAlmostEqual(partner['amount'], 150.0)
+        self.assertEqual(
+            [line['running_balance'] for line in partner['lines']],
+            [100.0, 180.0, 150.0],
+        )
         self.assertAlmostEqual(result['total_debit'], 180.0)
         self.assertAlmostEqual(result['total_credit'], 30.0)
         for line in partner['lines']:

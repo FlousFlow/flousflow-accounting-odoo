@@ -26,7 +26,8 @@ class GeneralLedgerExportController(Controller):
     @route("/accounting_pdf_reports/general_ledger/export", type="http", auth="user")
     def export_general_ledger(
         self, export_format="xlsx", date_from=None, date_to=None,
-        target_move="posted", cash_basis="0", scale="unit", search="", **kwargs,
+        target_move="posted", cash_basis="0", scale="unit", search="",
+        expanded_ids="", expand_all="0", **kwargs,
     ):
         if not any(request.env.user.has_group(group) for group in READ_GROUPS):
             raise Forbidden()
@@ -44,11 +45,20 @@ class GeneralLedgerExportController(Controller):
                 line for line in summary["lines"]
                 if query in f"{line['code']} {line['name']}".casefold()
             ]
-        details = report.get_interactive_data(
-            date_from, date_to, target_move, cash_basis,
-            [line["account_id"] for line in summary["lines"]],
-        )
-        detail_by_account = {line["account_id"]: line for line in details["lines"]}
+        if expand_all not in ("0", "1"):
+            raise NotFound()
+        try:
+            requested_ids = {int(value) for value in expanded_ids.split(",") if value}
+        except (TypeError, ValueError):
+            raise NotFound()
+        visible_ids = {line["account_id"] for line in summary["lines"]}
+        expanded = visible_ids if expand_all == "1" else visible_ids.intersection(requested_ids)
+        detail_by_account = {}
+        if expanded:
+            details = report.get_interactive_data(
+                date_from, date_to, target_move, cash_basis, sorted(expanded),
+            )
+            detail_by_account = {line["account_id"]: line for line in details["lines"]}
         divisor, number_format = SCALES[scale]
         filename = f"general-ledger-{summary['date_from'] or 'all'}-to-{summary['date_to']}.{export_format}"
 
@@ -85,19 +95,39 @@ class GeneralLedgerExportController(Controller):
             summary_sheet = workbook.add_worksheet("General Ledger")
             summary_sheet.write(0, 0, f"General Ledger — {summary['company_name']}", title)
             summary_headers = ["Account Code", "Account", "Debit", "Credit", "Balance"]
+            if expanded:
+                summary_headers += ["Date", "Journal", "Entry", "Partner", "Currency", "Label"]
             for column, label in enumerate(summary_headers):
                 summary_sheet.write(2, column, label, header)
-            for row_index, account in enumerate(summary["lines"], start=3):
+            row_index = 3
+            for account in summary["lines"]:
                 summary_sheet.write_string(row_index, 0, account["code"])
                 summary_sheet.write_string(row_index, 1, account["name"])
                 summary_sheet.write_number(row_index, 2, account["debit"] / divisor, amount)
                 summary_sheet.write_number(row_index, 3, account["credit"] / divisor, amount)
                 summary_sheet.write_number(row_index, 4, account["balance"] / divisor, amount)
+                row_index += 1
+                for move_line in detail_by_account.get(account["account_id"], {}).get("move_lines", []):
+                    summary_sheet.set_row(row_index, None, None, {"level": 1})
+                    summary_sheet.write_string(row_index, 0, account["code"])
+                    summary_sheet.write_string(row_index, 1, move_line["move_name"] or move_line["label"])
+                    summary_sheet.write_number(row_index, 2, move_line["debit"] / divisor, amount)
+                    summary_sheet.write_number(row_index, 3, move_line["credit"] / divisor, amount)
+                    summary_sheet.write_number(row_index, 4, move_line["balance"] / divisor, amount)
+                    for column, key in enumerate(
+                        ("date", "journal_code", "move_name", "partner_name", "currency_code", "label"), 5
+                    ):
+                        summary_sheet.write_string(row_index, column, move_line[key] or "")
+                    row_index += 1
             summary_sheet.set_column(0, 0, 16)
             summary_sheet.set_column(1, 1, 42)
             summary_sheet.set_column(2, 4, 20)
+            if expanded:
+                summary_sheet.set_column(5, 9, 18)
+                summary_sheet.set_column(10, 10, 42)
             summary_sheet.freeze_panes(3, 0)
-            summary_sheet.autofilter(2, 0, max(2, len(summary["lines"]) + 2), 4)
+            if not expanded:
+                summary_sheet.autofilter(2, 0, max(2, row_index - 1), 4)
 
             entries = workbook.add_worksheet("Journal Items")
             entry_headers = [

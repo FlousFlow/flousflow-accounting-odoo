@@ -81,8 +81,25 @@ export class GeneralLedger extends Component {
         );
     }
 
+    get isRtl() {
+        return document.body.classList.contains("o_rtl") ||
+            document.documentElement.dir === "rtl" || document.body.dir === "rtl";
+    }
+
+    get draftWarning() {
+        return _t("There are %s unposted Journal Entries prior to or included in this period.", this.state.draftCount);
+    }
+
+    get reportTotalLabel() {
+        return `${_t("Total")} ${_t("General Ledger")}`;
+    }
+
+    accountTotalLabel(line) {
+        return `${_t("Total")} ${line.code} ${line.name}`;
+    }
+
     get totals() {
-        return this.state.lines.reduce((result, line) => ({
+        return this.visibleLines.reduce((result, line) => ({
             debit: result.debit + line.debit,
             credit: result.credit + line.credit,
             balance: result.balance + line.balance,
@@ -90,7 +107,7 @@ export class GeneralLedger extends Component {
     }
 
     async loadReport(accountIds = false) {
-        this.state.loading = true;
+        if (!accountIds) this.state.loading = true;
         try {
             const data = await this.orm.call(
                 "report.flousflow_accounting.apr__report_general_ledger",
@@ -127,7 +144,7 @@ export class GeneralLedger extends Component {
                 type: "danger",
             });
         } finally {
-            this.state.loading = false;
+            if (!accountIds) this.state.loading = false;
         }
     }
 
@@ -225,9 +242,14 @@ export class GeneralLedger extends Component {
         })}${scale.suffix}`;
     }
 
+    moveLabel(line) {
+        if (!line.id) return _t("Opening Balance");
+        return [line.move_name, line.label].filter(Boolean).join(" ");
+    }
+
     formatDate(value) {
         if (!value) {
-            return _t("Initial Balance");
+            return "";
         }
         return deserializeDate(value).toLocaleString(DateTime.DATE_SHORT);
     }
@@ -275,6 +297,10 @@ export class GeneralLedger extends Component {
             cash_basis: this.state.cashBasis ? "1" : "0",
             scale: this.state.scale,
             search: this.state.search,
+            expanded_ids: this.allVisibleExpanded ? "" : this.state.expandedIds.filter(
+                (id) => this.visibleLines.some((line) => line.account_id === id)
+            ).join(","),
+            expand_all: this.allVisibleExpanded ? "1" : "0",
         });
         this.state.settingsOpen = false;
         return this.action.doAction({
