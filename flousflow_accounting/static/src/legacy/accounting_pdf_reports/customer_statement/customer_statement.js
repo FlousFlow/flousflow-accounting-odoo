@@ -133,6 +133,10 @@ export class CustomerStatement extends Component {
         return _t("Customer / Vendor Statement");
     }
 
+    get runningBalanceLabel() {
+        return _t("Running Balance");
+    }
+
     get openingBalanceLabel() {
         return _t("Opening Balance");
     }

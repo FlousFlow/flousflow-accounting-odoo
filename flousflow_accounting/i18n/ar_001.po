@@ -7923,3 +7923,9 @@ msgstr "الحساب: %s"
 #: code:addons/flousflow_accounting/static/src/legacy/accounting_pdf_reports/partner_ledger/partner_ledger.js:0
 msgid "In %s"
 msgstr "في %s"
+
+#. module: flousflow_accounting
+#. odoo-javascript
+#: code:addons/flousflow_accounting/static/src/legacy/accounting_pdf_reports/customer_statement/customer_statement.js:0
+msgid "Running Balance"
+msgstr "الرصيد الجاري"

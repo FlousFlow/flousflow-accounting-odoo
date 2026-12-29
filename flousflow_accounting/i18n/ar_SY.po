@@ -4447,3 +4447,9 @@ msgstr "بالملايين"
 #: code:addons/flousflow_accounting/static/src/legacy/accounting_pdf_reports/trial_balance/trial_balance.xml:0
 msgid "No data found"
 msgstr "لا توجد بيانات"
+
+#. module: flousflow_accounting
+#. odoo-javascript
+#: code:addons/flousflow_accounting/static/src/legacy/accounting_pdf_reports/customer_statement/customer_statement.js:0
+msgid "Running Balance"
+msgstr "الرصيد الجاري"
