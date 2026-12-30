@@ -75,7 +75,10 @@
                                     <th>Label</th>
                                     <th>Reference</th>
                                     <th class="text-end">Debit</th><th class="text-end">Credit</th>
-                                    <th class="text-end">Amount<t t-out="statement['scale_suffix']"/></th>
+                                    <th class="text-end">
+                                        <span t-out="'الرصيد الجاري' if env.user.lang and env.user.lang.startswith('ar') else 'Running Balance'"/>
+                                        <t t-out="statement['scale_suffix']"/>
+                                    </th>
                                 </tr>
                             </thead>
                             <tbody>
@@ -97,7 +100,7 @@
                                         <td class="text-end" t-out="line['debit'] / statement['divisor']" t-options="{'widget': 'monetary', 'display_currency': currency}"/>
                                         <td class="text-end" t-out="line['credit'] / statement['divisor']" t-options="{'widget': 'monetary', 'display_currency': currency}"/>
                                         <td class="text-end text-nowrap">
-                                            <span t-out="line['scaled_amount']" t-options="{'widget': 'monetary', 'display_currency': currency}"/>
+                                            <span t-out="line['running_balance'] / statement['divisor']" t-options="{'widget': 'monetary', 'display_currency': currency}"/>
                                             <t t-out="statement['scale_suffix']"/>
                                         </td>
                                     </tr>
